@@ -3,6 +3,7 @@ import { useLocation } from 'wouter'
 import { MenuLayout } from '@/components/MenuLayout'
 import { fetchGuide, saveGuide } from '@/lib/guides'
 import { getCrewName } from '@/lib/auth'
+import { LsaPrintSheet, LSA_PRINT_CSS, LSA_SHEET_HEIGHT_MM, LSA_SHEET_WIDTH_MM } from '@/components/LsaPrintSheet'
 import {
   FIRE_EQUIPMENT_SEED,
   FIRE_EQUIPMENT_GUIDE_ID,
@@ -202,6 +203,33 @@ export function FireEquipmentPage() {
     }
   }
 
+  const handlePrint = () => {
+    const sheet = document.querySelector<HTMLElement>('.lsa-sheet')
+    if (sheet) {
+      // Find the largest scale at which the sheet fits one A4 landscape page.
+      // At scale z the sheet is laid out at (page width / z) so it still
+      // spans the full page width, then zoomed down by z.
+      const pxPerMm = 96 / 25.4
+      const avail = LSA_SHEET_HEIGHT_MM * pxPerMm - 6
+      sheet.style.zoom = '1'
+      let z = 1
+      for (; z > 0.4; z -= 0.02) {
+        sheet.style.width = `${LSA_SHEET_WIDTH_MM / z}mm`
+        if (sheet.scrollHeight * z <= avail) break
+      }
+      sheet.style.zoom = String(Math.round(z * 1000) / 1000)
+    }
+    document.body.classList.add('lsa-printing')
+    const done = () => {
+      document.body.classList.remove('lsa-printing')
+      window.removeEventListener('afterprint', done)
+    }
+    window.addEventListener('afterprint', done)
+    // The class only affects @media print, so leaving it on (if afterprint
+    // never fires, e.g. some iOS versions) has no on-screen effect.
+    window.print()
+  }
+
   const handleResetSeed = () => {
     if (confirm('Reset all tables to the original binder values? Your unsaved edits will be lost.')) {
       setTables(JSON.parse(JSON.stringify(FIRE_EQUIPMENT_SEED)))
@@ -219,7 +247,10 @@ export function FireEquipmentPage() {
         onClick: () => setEditing(true),
       }}
     >
+      <style>{LSA_PRINT_CSS}</style>
+      {!loading && <LsaPrintSheet tables={tables} updatedAt={savedAt} updatedBy={updatedBy} zoom={1} />}
       <div className="space-y-4">
+        <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold">Life Saving Equipment List</h2>
           <p className="text-sm text-muted-foreground mt-1">
@@ -229,6 +260,21 @@ export function FireEquipmentPage() {
             <p className="text-xs text-muted-foreground mt-1">
               Last updated {new Date(savedAt).toLocaleString()}{updatedBy ? ` by ${updatedBy}` : ''}
             </p>
+          )}
+        </div>
+          {!editing && !loading && (
+            <button
+              onClick={handlePrint}
+              aria-label="Print equipment list"
+              className="shrink-0 h-9 px-3 rounded-lg bg-primary/15 hover:bg-primary/25 border border-primary/40 text-primary font-semibold text-sm inline-flex items-center gap-1.5"
+            >
+              <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9" />
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                <rect x="6" y="14" width="12" height="8" />
+              </svg>
+              Print
+            </button>
           )}
         </div>
 
