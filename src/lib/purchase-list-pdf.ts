@@ -7,6 +7,7 @@
 import { PDFDocument, StandardFonts, rgb, PDFPage, PDFFont } from 'pdf-lib'
 import { applyBranding } from './pdfBranding'
 import type { PurchaseItem } from '@/lib/purchase-list-api'
+import { safeFont } from '@/lib/pdfSafeFont'
 
 const RED = rgb(0.85, 0.15, 0.15)
 const DARK = rgb(0.12, 0.12, 0.12)
@@ -121,8 +122,8 @@ export async function exportPurchaseListPDF(
   opts: ExportOpts = {},
 ): Promise<void> {
   const pdf = await PDFDocument.create()
-  const font = await pdf.embedFont(StandardFonts.Helvetica)
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
+  const font = safeFont(await pdf.embedFont(StandardFonts.Helvetica))
+  const bold = safeFont(await pdf.embedFont(StandardFonts.HelveticaBold))
   const ctx: Ctx = {
     pdf,
     font,

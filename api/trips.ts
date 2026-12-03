@@ -3,6 +3,7 @@ import { google } from 'googleapis'
 import { Readable } from 'stream'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import crypto from 'crypto'
+import { safeFont } from './_pdf-safe-font.js'
 
 // === Inlined auth verifier (mirrors api/auth.ts). Vercel @vercel/node bundler
 // does not always pick up cross-file helpers; safer to inline. Token format:
@@ -89,8 +90,8 @@ export async function applyBranding(pdf: PDFDocument, opts: BrandingOptions = {}
 
   const logoImg = await pdf.embedPng(b64ToBytes(RISE_ABOVE_LOGO_PNG_BASE64))
   const boatImg = showFooter ? await pdf.embedPng(b64ToBytes(RISE_ABOVE_BOAT_PNG_BASE64)) : null
-  const helv = await pdf.embedFont(StandardFonts.Helvetica)
-  const helvBold = await pdf.embedFont(StandardFonts.HelveticaBold)
+  const helv = safeFont(await pdf.embedFont(StandardFonts.Helvetica))
+  const helvBold = safeFont(await pdf.embedFont(StandardFonts.HelveticaBold))
 
   const ink = rgb(0.06, 0.07, 0.09)
   const muted = rgb(0.45, 0.47, 0.5)
@@ -585,8 +586,8 @@ const WATCH_SECTIONS = [
 
 async function buildWatchPdf(state: WatchState): Promise<Uint8Array> {
   const pdf = await PDFDocument.create()
-  const font = await pdf.embedFont(StandardFonts.Helvetica)
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
+  const font = safeFont(await pdf.embedFont(StandardFonts.Helvetica))
+  const bold = safeFont(await pdf.embedFont(StandardFonts.HelveticaBold))
 
   const margin = 38
   const pageWidth = 595.28

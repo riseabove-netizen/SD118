@@ -10,6 +10,7 @@ import {
   FIRE_EQUIPMENT_GUIDE_ID,
   type FireEqTable,
 } from '@/data/fire-equipment-seed'
+import { safeFont } from '@/lib/pdfSafeFont'
 
 // ---------------------------------------------------------------------------
 // Data <-> guide markdown helpers (kept in sync with FireEquipment.tsx)
@@ -605,8 +606,8 @@ interface PdfArgs {
 
 async function buildTestPdf(args: PdfArgs): Promise<Uint8Array> {
   const pdf = await PDFDocument.create()
-  const helv     = await pdf.embedFont(StandardFonts.Helvetica)
-  const helvBold = await pdf.embedFont(StandardFonts.HelveticaBold)
+  const helv     = safeFont(await pdf.embedFont(StandardFonts.Helvetica))
+  const helvBold = safeFont(await pdf.embedFont(StandardFonts.HelveticaBold))
   const ink     = rgb(0.08, 0.08, 0.10)
   const muted   = rgb(0.42, 0.45, 0.50)
   const accent  = rgb(0.93, 0.40, 0.10)

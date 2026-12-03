@@ -6,6 +6,7 @@ import { saveGuide, uploadDrivePdf } from '@/lib/guides'
 import { DRILL_SCRIPTS, slugifyDrill, findDrillScript, type DrillScript } from '@/data/drills-scripts'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { applyBranding, PDF_BRANDING_TOP_MARGIN, PDF_BRANDING_BOTTOM_MARGIN } from '@/lib/pdfBranding'
+import { safeFont } from '@/lib/pdfSafeFont'
 
 // Build a Perform Drill workflow with four sections:
 //   1. Select drill + personnel involved
@@ -584,8 +585,8 @@ interface DrillResultData {
 async function buildDrillPdf(script: DrillScript, data: DrillResultData): Promise<Uint8Array> {
   const pdf = await PDFDocument.create()
   let page = pdf.addPage([595.28, 841.89])
-  const helv = await pdf.embedFont(StandardFonts.Helvetica)
-  const helvBold = await pdf.embedFont(StandardFonts.HelveticaBold)
+  const helv = safeFont(await pdf.embedFont(StandardFonts.Helvetica))
+  const helvBold = safeFont(await pdf.embedFont(StandardFonts.HelveticaBold))
   const ink = rgb(0.06, 0.07, 0.09)
   const muted = rgb(0.45, 0.47, 0.5)
   const accent = rgb(0.78, 0.18, 0.18)

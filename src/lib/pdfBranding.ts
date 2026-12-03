@@ -25,6 +25,7 @@ import {
   RISE_ABOVE_BOAT_PNG_W,
   RISE_ABOVE_BOAT_PNG_H,
 } from './pdfAssets'
+import { safeFont } from '@/lib/pdfSafeFont'
 
 function b64ToBytes(b64: string): Uint8Array {
   // Works in browser AND in Vercel serverless (Node).
@@ -59,8 +60,8 @@ export async function applyBranding(pdf: PDFDocument, opts: BrandingOptions = {}
 
   const logoImg = await pdf.embedPng(b64ToBytes(RISE_ABOVE_LOGO_PNG_BASE64))
   const boatImg = showFooter ? await pdf.embedPng(b64ToBytes(RISE_ABOVE_BOAT_PNG_BASE64)) : null
-  const helv = await pdf.embedFont(StandardFonts.Helvetica)
-  const helvBold = await pdf.embedFont(StandardFonts.HelveticaBold)
+  const helv = safeFont(await pdf.embedFont(StandardFonts.Helvetica))
+  const helvBold = safeFont(await pdf.embedFont(StandardFonts.HelveticaBold))
 
   const ink = rgb(0.06, 0.07, 0.09)
   const muted = rgb(0.45, 0.47, 0.5)

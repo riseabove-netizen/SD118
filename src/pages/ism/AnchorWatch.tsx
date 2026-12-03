@@ -24,6 +24,7 @@ import {
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { applyBranding, PDF_BRANDING_TOP_MARGIN } from '@/lib/pdfBranding'
 import { MapPicker, googleMapsUrl } from '@/components/MapPicker'
+import { safeFont } from '@/lib/pdfSafeFont'
 
 // JSON-in-markdown storage (same pattern as Fire Equipment).
 const DATA_PREFIX = '<!-- ANCHOR-WATCH-DATA:'
@@ -1028,8 +1029,8 @@ function uint8ToBase64(bytes: Uint8Array): string {
 async function buildPdf(data: AnchorWatchData, wind: WindForecast | null, satelliteUrl: string): Promise<Uint8Array> {
   const pdf = await PDFDocument.create()
   let page = pdf.addPage([595.28, 841.89]) // A4 portrait, points
-  const helv = await pdf.embedFont(StandardFonts.Helvetica)
-  const helvBold = await pdf.embedFont(StandardFonts.HelveticaBold)
+  const helv = safeFont(await pdf.embedFont(StandardFonts.Helvetica))
+  const helvBold = safeFont(await pdf.embedFont(StandardFonts.HelveticaBold))
   const ink = rgb(0.06, 0.07, 0.09)
   const muted = rgb(0.45, 0.47, 0.5)
   const accent = rgb(0.78, 0.18, 0.18)

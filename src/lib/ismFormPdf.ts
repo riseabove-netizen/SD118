@@ -1,6 +1,7 @@
 import { PDFDocument, StandardFonts, rgb, PDFPage, PDFFont } from 'pdf-lib'
 import type { ISMForm, FormItem } from '@/data/forms-catalog'
 import { applyBranding, PDF_BRANDING_TOP_MARGIN, PDF_BRANDING_BOTTOM_MARGIN } from './pdfBranding'
+import { safeFont } from '@/lib/pdfSafeFont'
 
 export function uint8ToBase64(bytes: Uint8Array): string {
   let binary = ''
@@ -65,8 +66,8 @@ export async function buildIsmFormPdf(args: BuildArgs): Promise<Uint8Array> {
   const { form, checks, extraValues, emergencyHeader, specificCol, specificChecks, notes, signerName, submittedAt, submissionId } = args
 
   const pdf = await PDFDocument.create()
-  const helv = await pdf.embedFont(StandardFonts.Helvetica)
-  const helvBold = await pdf.embedFont(StandardFonts.HelveticaBold)
+  const helv = safeFont(await pdf.embedFont(StandardFonts.Helvetica))
+  const helvBold = safeFont(await pdf.embedFont(StandardFonts.HelveticaBold))
   const ink = rgb(0.06, 0.07, 0.09)
   const muted = rgb(0.45, 0.47, 0.5)
   const accent = form.formType === 'emergency' ? rgb(0.78, 0.18, 0.18) : rgb(0.13, 0.35, 0.7)

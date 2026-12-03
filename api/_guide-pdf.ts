@@ -22,6 +22,7 @@ import {
   PDFFont,
   PDFPage,
 } from 'pdf-lib'
+import { safeFont } from './_pdf-safe-font.js'
 
 const A4 = { width: 595.28, height: 841.89 }
 const MARGIN = { top: 46, right: 40, bottom: 46, left: 40 }
@@ -688,9 +689,9 @@ export async function renderGuidePdf(input: GuidePdfInput): Promise<Uint8Array> 
   doc.setProducer('pdf-lib')
   doc.setCreationDate(new Date())
 
-  const regular = await doc.embedFont(StandardFonts.Helvetica)
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold)
-  const italic = await doc.embedFont(StandardFonts.HelveticaOblique)
+  const regular = safeFont(await doc.embedFont(StandardFonts.Helvetica))
+  const bold = safeFont(await doc.embedFont(StandardFonts.HelveticaBold))
+  const italic = safeFont(await doc.embedFont(StandardFonts.HelveticaOblique))
 
   const firstPage = doc.addPage([A4.width, A4.height])
   const ctx: Ctx = {

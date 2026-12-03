@@ -38,6 +38,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { google } from 'googleapis'
 import { Readable } from 'stream'
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
+import { safeFont } from './_pdf-safe-font.js'
 
 // ============================================================================
 // === Inlined PDF branding helper (was api/_lib/pdfBranding.ts) ===
@@ -86,8 +87,8 @@ export async function applyBranding(pdf: PDFDocument, opts: BrandingOptions = {}
 
   const logoImg = await pdf.embedPng(b64ToBytes(RISE_ABOVE_LOGO_PNG_BASE64))
   const boatImg = showFooter ? await pdf.embedPng(b64ToBytes(RISE_ABOVE_BOAT_PNG_BASE64)) : null
-  const helv = await pdf.embedFont(StandardFonts.Helvetica)
-  const helvBold = await pdf.embedFont(StandardFonts.HelveticaBold)
+  const helv = safeFont(await pdf.embedFont(StandardFonts.Helvetica))
+  const helvBold = safeFont(await pdf.embedFont(StandardFonts.HelveticaBold))
 
   const ink = rgb(0.06, 0.07, 0.09)
   const muted = rgb(0.45, 0.47, 0.5)
@@ -372,8 +373,8 @@ interface PdfInput {
 
 async function buildMaintenancePdf(input: PdfInput): Promise<Uint8Array> {
   const pdf = await PDFDocument.create()
-  const font = await pdf.embedFont(StandardFonts.Helvetica)
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
+  const font = safeFont(await pdf.embedFont(StandardFonts.Helvetica))
+  const bold = safeFont(await pdf.embedFont(StandardFonts.HelveticaBold))
 
   const pageWidth = 612
   const pageHeight = 792
