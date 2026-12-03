@@ -35,6 +35,8 @@ export interface ISMForm {
   category: string
   alarmBanner?: boolean
   headerNote?: string
+  // Prominent amber safety warning shown above the checklist.
+  warningNote?: string
   items: FormItem[]
   // Extra structured input fields beyond checkboxes
   extraFields?: ExtraFieldGroup[]
@@ -48,6 +50,9 @@ export interface ISMForm {
     items: FormItem[]
   }[]
 }
+
+const WARN =
+  'Lithium batteries are volatile. A damaged, overheated or overcharged cell can go into thermal runaway: it vents toxic, flammable gas, can explode, and the fire re-ignites even after it appears to be out. In case of fire, raise the alarm and get the device off the boat as best as possible — only if it can be done safely.'
 
 export const FORMS_CATALOG: ISMForm[] = [
   // ─── OPERATING PROCEDURES ────────────────────────────────────────────────
@@ -350,6 +355,154 @@ export const FORMS_CATALOG: ISMForm[] = [
           { key: 'depth', label: 'Depth', type: 'text', unit: 'm', placeholder: 'm' },
           { key: 'shackles_out', label: 'Shackles Out', type: 'text', placeholder: '#' },
           { key: 'holding_ground', label: 'Holding Ground', type: 'text', placeholder: 'e.g. sand, mud' },
+        ],
+      },
+    ],
+  },
+
+  // ─── LITHIUM BATTERY PROCEDURES ──────────────────────────────────────────
+
+  {
+    formId: 'lithium-battery-charging',
+    formName: 'Lithium Battery Charging',
+    formType: 'operating',
+    category: 'Operating Procedures',
+    headerNote: 'Applies to e-foils, e-bikes, scooters, drones, power tools, laptops, power banks, radios and any other lithium-ion / LiPo device.',
+    warningNote: WARN,
+    items: [
+      { id: 'lic-1', label: 'Before charging', indent: 0, isGroup: true, noCheckbox: true },
+      { id: 'lic-1a', label: 'Inspect battery and device – no swelling, cracks, dents, leaks, burn marks or water damage', indent: 1 },
+      { id: 'lic-1b', label: 'Do NOT charge a battery that is damaged, swollen, wet, very hot or very cold – quarantine it and inform the Captain', indent: 1 },
+      { id: 'lic-1c', label: "Use only the manufacturer's charger and cable, in good condition – no damaged leads or improvised adaptors", indent: 1 },
+      { id: 'lic-1d', label: 'Let a battery that has just been used cool to ambient temperature before charging', indent: 1 },
+      { id: 'lic-2', label: 'Charging location', indent: 0, isGroup: true, noCheckbox: true },
+      { id: 'lic-2a', label: 'Charge only in the designated charging area, on a non-combustible surface / in a LiPo safety bag or box', indent: 1 },
+      { id: 'lic-2b', label: 'Clear of fuel, flammables, bedding, cushions and soft furnishings – never charge in cabins or on bunks', indent: 1 },
+      { id: 'lic-2c', label: 'Well ventilated, out of direct sun and away from heat sources', indent: 1 },
+      { id: 'lic-2d', label: 'Close to an exit / open deck so the device can be removed quickly', indent: 1 },
+      { id: 'lic-2e', label: 'Fire extinguisher, fire blanket and heat-resistant gloves within reach; smoke/heat detector covers the area', indent: 1 },
+      { id: 'lic-3', label: 'While charging – KEEP WATCH', indent: 0, isGroup: true, noCheckbox: true },
+      { id: 'lic-3a', label: 'Never leave a charging battery unattended – a named crew member keeps watch for the whole charge', indent: 1 },
+      { id: 'lic-3b', label: 'No charging overnight or while the crew is asleep or ashore', indent: 1 },
+      { id: 'lic-3c', label: 'Monitor temperature regularly (touch / IR thermometer) – warm is normal, hot is not', indent: 1 },
+      { id: 'lic-3d', label: 'Watch for swelling, hissing, popping, smoke, sweet/chemical smell or rapid heating', indent: 1 },
+      { id: 'lic-3e', label: 'If any warning sign: unplug at the wall if safe, raise the alarm, and move the device to open deck / off the boat', indent: 1 },
+      { id: 'lic-4', label: 'After charging', indent: 0, isGroup: true, noCheckbox: true },
+      { id: 'lic-4a', label: 'Unplug as soon as fully charged – do not leave on charge', indent: 1 },
+      { id: 'lic-4b', label: 'Let the battery cool before use or storage', indent: 1 },
+      { id: 'lic-4c', label: 'Record the charge in this log', indent: 1 },
+      { id: 'lic-5', label: 'In case of fire', indent: 0, isGroup: true, noCheckbox: true },
+      { id: 'lic-5a', label: 'Raise the alarm – follow the Fire emergency procedure', indent: 1 },
+      { id: 'lic-5b', label: 'Unplug at the wall if it is safe to do so', indent: 1 },
+      { id: 'lic-5c', label: 'Get the device off the boat as best as possible – into the sea or onto the dock with gloves / fire blanket / bucket, only if safe', indent: 1 },
+      { id: 'lic-5d', label: 'If it cannot be moved: cool with large amounts of water and keep cooling; close doors and stop ventilation to the space', indent: 1 },
+      { id: 'lic-5e', label: 'Expect re-ignition – keep it isolated and under watch for at least 24 h', indent: 1 },
+    ],
+    extraFields: [
+      {
+        title: 'Charging Record',
+        position: 'top',
+        fields: [
+          { key: 'device', label: 'Device / Battery', type: 'text', placeholder: 'e.g. e-foil battery #2' },
+          { key: 'location', label: 'Charging Location', type: 'text', placeholder: 'e.g. Aft deck charging box' },
+          { key: 'watch_keeper', label: 'Crew Keeping Watch', type: 'text' },
+          { key: 'start_time', label: 'Start Time', type: 'time' },
+        ],
+      },
+      {
+        title: 'Temperature & Completion',
+        position: 'bottom',
+        fields: [
+          { key: 'max_temp', label: 'Max Temperature Observed', type: 'number', unit: '°C', placeholder: '°C' },
+          { key: 'end_time', label: 'End Time (unplugged)', type: 'time' },
+          { key: 'remarks', label: 'Remarks / Abnormalities', type: 'textarea' },
+        ],
+      },
+    ],
+  },
+
+  {
+    formId: 'lithium-battery-storage',
+    formName: 'Lithium Battery Storage',
+    formType: 'operating',
+    category: 'Operating Procedures',
+    headerNote: 'Applies to spare batteries and stowed lithium-powered devices and toys.',
+    warningNote: WARN,
+    items: [
+      { id: 'lis-1', label: 'Stowage location', indent: 0, isGroup: true, noCheckbox: true },
+      { id: 'lis-1a', label: 'Store in the designated, ventilated, cool and dry location – out of direct sun, away from engines and heat sources', indent: 1 },
+      { id: 'lis-1b', label: 'Away from fuel, paints, solvents, gas bottles and other flammables', indent: 1 },
+      { id: 'lis-1c', label: 'Close to open deck so devices can be removed quickly – not in cabins, lockers below the waterline or the engine room', indent: 1 },
+      { id: 'lis-1d', label: 'Fire extinguisher and fire blanket nearby; area covered by a smoke/heat detector', indent: 1 },
+      { id: 'lis-2', label: 'Battery condition', indent: 0, isGroup: true, noCheckbox: true },
+      { id: 'lis-2a', label: 'Store at partial charge (approx. 30–60 %) for long periods – not fully charged or fully flat', indent: 1 },
+      { id: 'lis-2b', label: 'Inspect before stowing – damaged, swollen or wet batteries are NOT stored with the others', indent: 1 },
+      { id: 'lis-2c', label: 'Quarantine damaged batteries in a LiPo bag / metal box on open deck and arrange proper disposal ashore', indent: 1 },
+      { id: 'lis-3', label: 'Securing', indent: 0, isGroup: true, noCheckbox: true },
+      { id: 'lis-3a', label: 'Secure for sea – batteries must not slide, fall or be crushed', indent: 1 },
+      { id: 'lis-3b', label: 'Protect terminals from short circuit (caps, tape or original packaging); keep loose batteries apart and away from metal objects', indent: 1 },
+      { id: 'lis-3c', label: 'Use LiPo safety bags / fire-resistant boxes for spares', indent: 1 },
+      { id: 'lis-3d', label: 'Keep salt water and moisture out', indent: 1 },
+      { id: 'lis-4', label: 'Monitoring', indent: 0, isGroup: true, noCheckbox: true },
+      { id: 'lis-4a', label: 'Check stored batteries regularly – swelling, heat, smell, corrosion', indent: 1 },
+      { id: 'lis-4b', label: 'A stored battery that feels warm is a warning sign – treat as a potential fire', indent: 1 },
+      { id: 'lis-4c', label: 'Keep an inventory of lithium batteries on board and where they are stowed', indent: 1 },
+      { id: 'lis-5', label: 'In case of fire', indent: 0, isGroup: true, noCheckbox: true },
+      { id: 'lis-5a', label: 'Raise the alarm – follow the Fire emergency procedure', indent: 1 },
+      { id: 'lis-5b', label: 'Get the device(s) off the boat as best as possible – into the sea or onto the dock, only if safe', indent: 1 },
+      { id: 'lis-5c', label: 'Move nearby batteries away from the heat to stop it spreading', indent: 1 },
+      { id: 'lis-5d', label: 'If it cannot be moved: cool with large amounts of water, close off the space, expect re-ignition', indent: 1 },
+    ],
+    extraFields: [
+      {
+        title: 'Storage Check',
+        position: 'top',
+        fields: [
+          { key: 'location', label: 'Stowage Location', type: 'text' },
+          { key: 'items', label: 'Batteries / Devices Checked', type: 'textarea', placeholder: 'e.g. 4 × e-foil, 2 × drone, 6 × radio' },
+          { key: 'remarks', label: 'Remarks / Defects Found', type: 'textarea' },
+        ],
+      },
+    ],
+  },
+
+  {
+    formId: 'lithium-battery-use',
+    formName: 'Lithium Battery Use',
+    formType: 'operating',
+    category: 'Operating Procedures',
+    headerNote: 'Before and during use of e-foils, e-bikes, scooters, drones, power tools and other lithium-powered equipment.',
+    warningNote: WARN,
+    items: [
+      { id: 'liu-1', label: 'Before use', indent: 0, isGroup: true, noCheckbox: true },
+      { id: 'liu-1a', label: 'Inspect battery, casing, seals and connectors – no swelling, cracks, corrosion or water ingress', indent: 1 },
+      { id: 'liu-1b', label: 'Battery correctly seated and latched; connectors clean and dry', indent: 1 },
+      { id: 'liu-1c', label: 'Do not use a battery that has been dropped, crushed, submerged beyond its rating or that smells / feels abnormal', indent: 1 },
+      { id: 'liu-1d', label: "User briefed on the device and the manufacturer's limits", indent: 1 },
+      { id: 'liu-2', label: 'During use', indent: 0, isGroup: true, noCheckbox: true },
+      { id: 'liu-2a', label: 'Use within manufacturer limits – avoid overheating, overloading and running the battery completely flat', indent: 1 },
+      { id: 'liu-2b', label: 'Monitor battery temperature – stop and let it cool if it becomes hot', indent: 1 },
+      { id: 'liu-2c', label: 'Keep out of direct sun and off hot decks between uses', indent: 1 },
+      { id: 'liu-2d', label: 'Stop immediately at any warning sign: heat, swelling, hissing, smoke or smell', indent: 1 },
+      { id: 'liu-3', label: 'After use', indent: 0, isGroup: true, noCheckbox: true },
+      { id: 'liu-3a', label: 'Rinse salt water off as per manufacturer (battery sealed); dry connectors', indent: 1 },
+      { id: 'liu-3b', label: 'Inspect for damage from impacts or drops', indent: 1 },
+      { id: 'liu-3c', label: 'Allow to cool before charging – then follow the Lithium Battery Charging procedure', indent: 1 },
+      { id: 'liu-3d', label: 'Report any damage or abnormal behaviour to the Captain / Engineer and quarantine the battery', indent: 1 },
+      { id: 'liu-4', label: 'In case of fire', indent: 0, isGroup: true, noCheckbox: true },
+      { id: 'liu-4a', label: 'Raise the alarm – follow the Fire emergency procedure', indent: 1 },
+      { id: 'liu-4b', label: 'Get the device off the boat as best as possible – into the sea or onto the dock, only if safe', indent: 1 },
+      { id: 'liu-4c', label: 'Keep people clear of the smoke – it is toxic', indent: 1 },
+      { id: 'liu-4d', label: 'If it cannot be moved: cool with large amounts of water and expect re-ignition', indent: 1 },
+    ],
+    extraFields: [
+      {
+        title: 'Use Record',
+        position: 'top',
+        fields: [
+          { key: 'device', label: 'Device / Battery', type: 'text' },
+          { key: 'user', label: 'User', type: 'text' },
+          { key: 'remarks', label: 'Remarks / Defects Found', type: 'textarea' },
         ],
       },
     ],

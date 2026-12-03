@@ -416,6 +416,16 @@ export function IsmFormPage() {
           )}
         </div>
 
+        {form.warningNote && (
+          <div className="rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 flex gap-3">
+            <svg viewBox="0 0 24 24" className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <p className="text-sm text-amber-100 leading-snug">{form.warningNote}</p>
+          </div>
+        )}
+
         {/* SOUND EMERGENCY ALARM banner */}
         {form.alarmBanner && (
           <div className="alarm-banner">
