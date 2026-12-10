@@ -2312,6 +2312,294 @@ export const TRIPS: Trip[] = [
       },
     ],
   },
+  // =================================================================
+  // EXUMAS → TURKS & CAICOS · NEW YEAR (Dec 26 2026 – Jan 7 2027)
+  // George Town → Long Island → Conception → Clarence Town → Providenciales (NYE)
+  // → Pine Cay → West Caicos → French Cay → South Caicos → Sapodilla Bay → PLS
+  // =================================================================
+  {
+    id: 'exuma-turks-caicos-2026',
+    name: 'Exumas → Turks & Caicos · New Year',
+    subtitle: 'Suggested · George Town · Long Island · Conception · Providenciales · West Caicos · South Caicos',
+    startDate: '2026-12-26',
+    endDate: '2027-01-07',
+    hero: { icon: '\ud83c\udfdd\ufe0f', gradient: 'from-cyan-900 via-teal-800 to-amber-600' },
+    guests: 'Guests — list TBC',
+    days: [
+      // ---------------- Dec 26 · George Town ----------------
+      {
+        date: 'Saturday · December 26',
+        isoDate: '2026-12-26',
+        title: 'Guest Pickup — George Town, Great Exuma',
+        subtitle: 'Day 1 · Boxing Day · Guests land GGT · Anchored Elizabeth Harbour',
+        imageUrl: satelliteImage({ west: -75.84, south: 23.48, east: -75.70, north: 23.57 }, { w: 1000, h: 450 }),
+        imageCaption: 'Elizabeth Harbour — George Town (west) and Stocking Island (east)',
+        dock: {
+          marina: 'Anchor — Elizabeth Harbour, off Stocking Island',
+          marinaLink: mapsLink('Elizabeth Harbour George Town Exuma'),
+          radioChannel: 'Ch 68 (cruisers net 08:00)',
+          eta: 'In by Dec 25',
+          etd: '09:00 Dec 28',
+          notes: 'Vessel already cleared into the Bahamas with a valid cruising permit. Dec 26 (Boxing Day) is a public holiday — many shops and restaurants keep short hours. Tender guests from Government Dock / Exuma Market dinghy dock.',
+        },
+        events: [
+          { title: 'Guests arrive Exuma International Airport (GGT)', link: mapsLink('Exuma International Airport'), highlight: true, details: ['~15 min taxi to George Town · crew meets at the dinghy dock'] },
+          { title: 'Welcome aboard, safety brief, settle in' },
+          { title: 'Junkanoo — check George Town schedule', link: 'https://discoverbahamas.com/directory/junkanoo-festival-in-the-bahamas-your-guide-to-the-nations-biggest-celebration-article-108.aspx', details: ['Exuma Junkanoo is held Boxing Day / New Year’s Day in some years and early January in others — confirm locally (Regatta Park)'] },
+          { time: '19:30', title: 'Welcome dinner aboard', details: ['Holiday night — dinner aboard is the safe call', 'Ashore alternative: Rusty Anchor (February Point) or Tropic Breeze'], highlight: true },
+        ],
+        overnight: 'At anchor — Elizabeth Harbour',
+      },
+
+      // ---------------- Dec 27 · Stocking Island ----------------
+      {
+        date: 'Sunday · December 27',
+        isoDate: '2026-12-27',
+        title: 'Stocking Island & the Sunday Pig Roast',
+        subtitle: 'Day 2 · Beach day · Chat ’N’ Chill · Dinner in Rolletown',
+        imageUrl: satelliteImage({ west: -75.79, south: 23.51, east: -75.72, north: 23.56 }, { w: 1000, h: 450 }),
+        imageCaption: 'Stocking Island — Volleyball Beach, Hamburger Beach and the Atlantic side',
+        events: [
+          { time: '09:30', title: 'Morning hike — Stocking Island monument trail to the Atlantic beach', link: mapsLink('Stocking Island Monument Exuma') },
+          { time: '12:30', title: 'Chat ’N’ Chill Sunday Pig Roast — Volleyball Beach', link: 'https://chatnchill.com/', details: ['Sundays from noon until ~7 pm or until it sells out — go early', 'Stingrays feed off the beach · +1 305-504-5100'], highlight: true },
+          { time: '15:00', title: 'Paddleboards / snorkel the Stocking Island blue holes and beaches' },
+          { time: '19:30', title: 'Dinner — Blu on the Water, Rolletown', link: 'https://www.fodors.com/world/caribbean/bahamas/the-exumas/restaurants', details: ['Asian-Bahamian fusion over the water · Fodor’s Choice · +1 242-345-5258 · reserve ahead', 'Alternative: Shirley’s at the Fish Fry (local, casual)'], highlight: true },
+        ],
+        overnight: 'At anchor — Elizabeth Harbour',
+      },
+
+      // ---------------- Dec 28 · Long Island north ----------------
+      {
+        date: 'Monday · December 28',
+        isoDate: '2026-12-28',
+        title: 'Calabash Bay — Cape Santa Maria, Long Island',
+        subtitle: 'Day 3 · Short hop east · Columbus Monument · Beach House dinner',
+        imageUrl: satelliteImage({ west: -75.38, south: 23.60, east: -75.28, north: 23.70 }, { w: 1000, h: 450 }),
+        imageCaption: 'Cape Santa Maria and Calabash Bay, north Long Island',
+        events: [
+          { time: '09:00', title: 'Weigh anchor — exit Elizabeth Harbour, east to Long Island', highlight: true },
+          { time: '12:30', title: 'Anchor Calabash Bay off Cape Santa Maria', link: 'https://southernboating.com/destinations/bahamas/cruise-in-long-island/', details: ['Cruisers welcome at the resort · anchorage gets surge in a north / northeast swell — check the forecast'] },
+          { time: '15:00', title: 'Columbus Monument & cliff-top view', link: mapsLink('Columbus Monument Long Island Bahamas') },
+          { time: '19:00', title: 'Dinner — Beach House Restaurant, Cape Santa Maria', link: 'https://www.capesantamaria.com/restaurant-long-island-bahamas', details: ['Dinner 6:00–8:30 pm · bar 11 am–10 pm · reserve'], highlight: true },
+        ],
+        overnight: 'At anchor — Calabash Bay',
+        leg: { label: 'George Town → Calabash Bay', route: 'Elizabeth Harbour → Exuma Sound → Cape Santa Maria', sub: '~42 nm · deep water across Exuma Sound', miles: 48, duration: '~3.5 h', knots: 12 },
+      },
+
+      // ---------------- Dec 29 · Conception ----------------
+      {
+        date: 'Tuesday · December 29',
+        isoDate: '2026-12-29',
+        title: 'Conception Island National Park (remote)',
+        subtitle: 'Day 4 · Uninhabited land & sea park · Turtles · BNT mooring',
+        imageUrl: satelliteImage({ west: -75.18, south: 23.78, east: -75.05, north: 23.88 }, { w: 1000, h: 450 }),
+        imageCaption: 'Conception Island — West Bay anchorage and the interior creek',
+        dock: {
+          marina: 'BNT mooring — West Bay, Conception Island',
+          marinaLink: 'https://southernboating.com/destinations/bahamas/conception-island-national-park-adds-convenient-new-yacht-moorings/',
+          eta: '~10:00',
+          etd: '06:30 Dec 30',
+          notes: 'Three Bahamas National Trust moorings in West Bay; the outer buoy is rated to 200 ft (23°51.091N / 75°07.644W). Settled weather only — open to the west. No services, no-take park.',
+        },
+        events: [
+          { time: '08:30', title: 'Calabash Bay → Conception Island', highlight: true },
+          { time: '11:00', title: 'Tender into the creek at high tide — green turtles & rays', link: 'http://www.bahamascruisersguide.com/Conception-Island/Conception-Island.html', details: ['Idle only · no anchoring the tender on grass', 'Strictly no fishing or shelling — national park'], highlight: true },
+          { time: '14:00', title: 'Snorkel the reefs off West Bay · walk the empty beaches' },
+          { time: '19:00', title: 'Sunset dinner aboard under the stars', details: ['Zero light pollution — stargazing on the sundeck'] },
+        ],
+        overnight: 'BNT mooring — Conception Island (remote)',
+        leg: { label: 'Calabash Bay → Conception', route: 'Cape Santa Maria → Conception Island', sub: '~16 nm', miles: 18, duration: '~1 h 20 m', knots: 12 },
+      },
+
+      // ---------------- Dec 30 · Clarence Town ----------------
+      {
+        date: 'Wednesday · December 30',
+        isoDate: '2026-12-30',
+        title: 'Clarence Town, Long Island — Dean’s Blue Hole · Clear Out',
+        subtitle: 'Day 5 · Fuel · Bahamas clearance out · Evening departure for Turks & Caicos',
+        imageUrl: satelliteImage({ west: -75.03, south: 23.06, east: -74.92, north: 23.14 }, { w: 1000, h: 450 }),
+        imageCaption: 'Clarence Town harbour and Dean’s Blue Hole, south Long Island',
+        dock: {
+          marina: 'Flying Fish Marina, Clarence Town',
+          marinaLink: 'https://www.bahamasmarinas.com/flying-fish-marina',
+          radioChannel: 'Ch 16',
+          eta: '~10:30',
+          etd: '18:00 (overnight passage)',
+          notes: 'Port of entry · last fuel heading south · 18 slips to 130 ft, 8 ft MLW · +1 242-337-3430. Customs (Stella Maris) +1 242-338-2012 — call ahead; clearances preferred 11:00–12:00 weekdays. File TCI SailClear ≥24 h before arrival (by ~09:00 today).',
+        },
+        events: [
+          { time: '06:30', title: 'Conception → Clarence Town (around Long Island’s east side)', highlight: true },
+          { time: '11:00', title: 'Customs & immigration — clear out of the Bahamas', link: 'https://www.noonsite.com/place/bahamas/long-island/clarence-town/', details: ['Return the cruising permit paperwork · fuel top-up while clearing'], highlight: true },
+          { time: '13:00', title: 'Lunch — Outer Edge Grill at Flying Fish Marina', link: 'https://www.fodors.com/world/caribbean/bahamas/the-southern-out-islands/places/long-island/restaurants', details: ['Grilled wahoo tacos, conch fritters · on the water'] },
+          { time: '14:30', title: 'Dean’s Blue Hole — swim the world’s 2nd-deepest blue hole (663 ft)', link: 'https://www.saltwatersportsman.com/story/travel/long-island-the-bahamas-the-ultimate-getaway/', details: ['~15 min by car · calm beach-side lagoon, great snorkel around the edge'], highlight: true },
+          { time: '16:30', title: 'Early dinner — Rowdy Boys Bar & Grill (Winter Haven)', link: 'https://www.fodors.com/world/caribbean/bahamas/the-southern-out-islands/places/long-island/restaurants', details: ['Cracked conch, lobster · Atlantic sunset deck · +1 242-337-3062'] },
+          { time: '18:00', title: 'Depart — overnight passage to Providenciales', highlight: true, details: ['Full watch rotation · weather window check at 15:00'] },
+        ],
+        overnight: 'Underway — Crooked Island Passage → Caicos',
+        leg: { label: 'Conception → Clarence Town', route: 'Conception → east coast of Long Island → Clarence Town', sub: '~48 nm', miles: 55, duration: '~4 h', knots: 12 },
+      },
+
+      // ---------------- Dec 31 · Providenciales NYE ----------------
+      {
+        date: 'Thursday · December 31',
+        isoDate: '2026-12-31',
+        title: 'New Year’s Eve — Grace Bay, Providenciales',
+        subtitle: 'Day 6 · Arrive Blue Haven · Clear in · NYE party & fireworks',
+        imageUrl: satelliteImage({ west: -72.22, south: 21.77, east: -72.10, north: 21.84 }, { w: 1000, h: 450 }),
+        imageCaption: 'Grace Bay and Leeward — Blue Haven Marina (east end)',
+        dock: {
+          marina: 'Blue Haven Marina, Leeward',
+          marinaLink: 'https://www.igymarinas.com/marinas/blue-haven-marina/',
+          radioChannel: 'Ch 16',
+          eta: '~09:00',
+          etd: '10:00 Jan 1',
+          notes: 'Port of entry with on-site customs · to 220 ft, 12 ft draft. SailClear pre-arrival required 24 h ahead. Clearance $50 in / $50 out; $300 cruising permit for stays over 7 days (this trip is 7+). Vessels over 60 ft need a DEMA anchoring permit (can be arranged via the marina). Overtime applies on holidays.',
+        },
+        events: [
+          { time: '09:00', title: 'Arrive Blue Haven — Q flag up, clear in with Border Force', link: 'https://yotters.com/marinas/blue-haven-marina-providenciales-turks-and-caicos/', highlight: true },
+          { time: '11:00', title: 'Rest day aboard / pool · afternoon on Grace Bay Beach', link: mapsLink('Grace Bay Beach Providenciales') },
+          { time: '19:30', title: 'NYE dinner — Grace Bay Club gala (Infiniti) or Ritz-Carlton', link: 'https://www.visittci.com/events/new-years-eve', details: ['Book now — NYE sells out', 'Ritz-Carlton also runs a fireworks sail on Lady Grace'], highlight: true },
+          { time: '22:30', title: 'Party — Rickie’s Flamingo Cafe beach bonfire', link: 'https://luxturks.com/new-years-eve-turks-and-caicos/', details: ['Liveliest beach party on Grace Bay · DJ and bonfire', 'After-party: The Palms “Rock on the Beach”'], highlight: true },
+          { time: '00:00', title: 'Midnight fireworks along Grace Bay', link: 'https://www.livemusictci.com/nye2026', details: ['18+ resorts fire fireworks along the beach'], highlight: true },
+          { title: 'Taxis back to Blue Haven (~10 min) — pre-book return rides' },
+        ],
+        overnight: 'Berthed — Blue Haven Marina',
+        leg: { label: 'Clarence Town → Providenciales', route: 'Clarence Town → Crooked Island Passage → north of Mayaguana → Blue Haven', sub: '~178 nm overnight · open ocean', miles: 205, duration: '~15 h', knots: 12 },
+      },
+
+      // ---------------- Jan 1 · Pine Cay ----------------
+      {
+        date: 'Friday · January 1',
+        isoDate: '2027-01-01',
+        title: 'Recovery Day — Caicos Cays',
+        subtitle: 'Day 7 · Little Water Cay iguanas · Half Moon Bay · Pine Cay anchorage',
+        imageUrl: satelliteImage({ west: -72.15, south: 21.82, east: -72.04, north: 21.90 }, { w: 1000, h: 450 }),
+        imageCaption: 'Caicos Cays — Little Water Cay, Water Cay, Pine Cay & Fort George Cay',
+        events: [
+          { time: '11:00', title: 'Late start · short move to the Pine Cay large-vessel anchorage', details: ['LVAZ 21°53.30N / 72°06.50W · clear sand only'] },
+          { time: '13:00', title: 'Tender — Little Water Cay (rock iguanas, boardwalk)', link: mapsLink('Little Water Cay Turks and Caicos'), highlight: true },
+          { time: '14:30', title: 'Half Moon Bay sandbar — swim & picnic', link: mapsLink('Half Moon Bay Turks and Caicos') },
+          { time: '16:00', title: 'Fort George Cay — 18th-century fort ruins & cannons (snorkel)', link: mapsLink('Fort George Cay Turks and Caicos') },
+          { time: '19:30', title: 'Quiet dinner aboard' },
+        ],
+        overnight: 'At anchor — Pine Cay LVAZ',
+        leg: { label: 'Blue Haven → Pine Cay', route: 'Leeward → Pine Cay anchorage', sub: '~4 nm', miles: 5, duration: '~20 m', knots: 12 },
+      },
+
+      // ---------------- Jan 2 · West Caicos ----------------
+      {
+        date: 'Saturday · January 2',
+        isoDate: '2027-01-02',
+        title: 'West Caicos Marine National Park (remote)',
+        subtitle: 'Day 8 · Uninhabited island · Wall diving · Yankee Town ruins',
+        imageUrl: satelliteImage({ west: -72.52, south: 21.60, east: -72.42, north: 21.71 }, { w: 1000, h: 450 }),
+        imageCaption: 'West Caicos — the wall, Bernard Bay and Lake Catherine',
+        events: [
+          { time: '08:30', title: 'Pine Cay → around NW Point → West Caicos', highlight: true },
+          { time: '10:30', title: 'Optional stop — Malcolm’s Road Beach off Amanyara', link: mapsLink('Malcolm Roadstead Providenciales') },
+          { time: '13:00', title: 'Anchor West Caicos LVAZ (21°41.50N / 72°28.20W)', link: 'https://www.visittci.com/providenciales/things-to-do/luxury-yacht-charters', details: ['Settled weather only · no services'] },
+          { time: '14:00', title: 'Dive / snorkel the West Caicos wall', details: ['Drop-off starts close to shore — eagle rays, turtles, reef sharks'], highlight: true },
+          { time: '16:30', title: 'Tender ashore — Yankee Town sisal-plantation ruins & flamingo lake' },
+          { time: '19:30', title: 'BBQ dinner aboard · total darkness, total quiet' },
+        ],
+        overnight: 'At anchor — West Caicos (remote)',
+        leg: { label: 'Pine Cay → West Caicos', route: 'Pine Cay → north shore Providenciales → NW Point → West Caicos', sub: '~32 nm', miles: 37, duration: '~2 h 40 m', knots: 12 },
+      },
+
+      // ---------------- Jan 3 · French Cay → South Caicos ----------------
+      {
+        date: 'Sunday · January 3',
+        isoDate: '2027-01-03',
+        title: 'French Cay → South Caicos',
+        subtitle: 'Day 9 · Shark & bird sanctuary · Along the southern bank edge',
+        imageUrl: satelliteImage({ west: -72.26, south: 21.40, east: -71.46, north: 21.60 }, { w: 1000, h: 450 }),
+        imageCaption: 'Southern edge of the Caicos Bank — French Cay (west) to South Caicos (east)',
+        events: [
+          { time: '07:30', title: 'West Caicos → French Cay', highlight: true },
+          { time: '09:00', title: 'French Cay — stand off in deep water, tender in', link: 'https://wandertheblue.com/grounds/turks-and-caicos/anchorages/french-cay', details: ['Anchorage on the bank is only 8–12 ft — too thin for our ~6.5–7 ft draft except in perfect calm', 'Bird sanctuary: no landing · nurse sharks & wall dive on the drop-off'], highlight: true },
+          { time: '12:30', title: 'Lunch aboard · depart east in deep water outside the bank edge' },
+          { time: '16:30', title: 'Anchor Cockburn Harbour LVAZ (21°29.40N / 71°32.30W)', details: ['Domestic move — no clearance needed'] },
+          { time: '19:30', title: 'Dinner — Great House Restaurant, Sailrock Resort', link: 'https://www.fodors.com/world/caribbean/turks-and-caicos-islands/places/south-caicos/restaurants', details: ['Ridge-top infinity pool view over the Caicos Bank · Fodor’s Choice · +1 649-946-3777 · reserve'], highlight: true },
+        ],
+        overnight: 'At anchor — Cockburn Harbour, South Caicos',
+        leg: { label: 'West Caicos → French Cay → South Caicos', route: 'West Caicos → French Cay → south of the Caicos Bank → Cockburn Harbour', sub: '~56 nm · stay in deep water off the bank edge', miles: 64, duration: '~4 h 40 m', knots: 12 },
+      },
+
+      // ---------------- Jan 4 · South Caicos ----------------
+      {
+        date: 'Monday · January 4',
+        isoDate: '2027-01-04',
+        title: 'South Caicos — Fishing Town & Admiral Cockburn Park',
+        subtitle: 'Day 10 · Flamingos in the salinas · Long Cay snorkel · Local lunch',
+        imageUrl: satelliteImage({ west: -71.58, south: 21.46, east: -71.48, north: 21.56 }, { w: 1000, h: 450 }),
+        imageCaption: 'South Caicos — Cockburn Harbour, the salinas and Long Cay',
+        events: [
+          { time: '09:30', title: 'Snorkel Admiral Cockburn Land & Sea National Park / Long Cay', link: mapsLink('Long Cay South Caicos'), details: ['Moorings / sand only inside the park'] },
+          { time: '12:30', title: 'Lunch — Sunset Café Bar & Grill, Cockburn Harbour', link: 'https://www.visittci.com/south-caicos/sunset-cafe-and-bar', details: ['Local seafood, grouper fingers, curry chicken · Stubbs St · ~7 am–11 pm'], highlight: true },
+          { time: '14:00', title: 'Walk the old town — Boiling Hole and flamingos on the salt salinas', link: 'https://www.smartluxury.com/advice/south-caicos-travel-best-things-to-do-where-to-stay-turks-and-caicos' },
+          { time: '19:30', title: 'Dinner — Brine at Salterra (Marriott) or The Cove at Sailrock', link: 'https://www.onesouthcaicos.com/dining', details: ['Salterra opened March 2025 in the former East Bay Resort'] },
+        ],
+        overnight: 'At anchor — Cockburn Harbour, South Caicos',
+      },
+
+      // ---------------- Jan 5 · Sapodilla Bay ----------------
+      {
+        date: 'Tuesday · January 5',
+        isoDate: '2027-01-05',
+        title: 'Sapodilla Bay & Chalk Sound',
+        subtitle: 'Day 11 · Run back west outside the bank · Turquoise lagoon by tender',
+        imageUrl: satelliteImage({ west: -72.32, south: 21.72, east: -72.24, north: 21.78 }, { w: 1000, h: 450 }),
+        imageCaption: 'Sapodilla Bay and Chalk Sound, south Providenciales',
+        events: [
+          { time: '08:00', title: 'South Caicos → Sapodilla Bay (deep water south of the bank)', highlight: true },
+          { time: '13:00', title: 'Anchor Sapodilla Bay — good sand holding, sheltered from trades', link: 'https://www.visitturksandcaicos.com/planning-trip-turks-caicos/private-boats-turks-caicos' },
+          { time: '15:00', title: 'Tender / kayak Chalk Sound National Park', link: mapsLink('Chalk Sound National Park'), details: ['Electric-blue lagoon dotted with tiny cays'], highlight: true },
+          { time: '19:30', title: 'Dinner — Las Brisas, Chalk Sound', link: mapsLink('Las Brisas Chalk Sound Providenciales') },
+        ],
+        overnight: 'At anchor — Sapodilla Bay',
+        leg: { label: 'South Caicos → Sapodilla Bay', route: 'Cockburn Harbour → south of the Caicos Bank → French Cay → Sapodilla Bay', sub: '~55 nm', miles: 63, duration: '~4 h 35 m', knots: 12 },
+      },
+
+      // ---------------- Jan 6 · Farewell ----------------
+      {
+        date: 'Wednesday · January 6',
+        isoDate: '2027-01-06',
+        title: 'Back to Grace Bay — Farewell Night',
+        subtitle: 'Day 12 · Da Conch Shack · Final night at Blue Haven',
+        imageUrl: satelliteImage({ west: -72.30, south: 21.76, east: -72.10, north: 21.86 }, { w: 1000, h: 450 }),
+        imageCaption: 'North shore of Providenciales — Blue Hills to Grace Bay',
+        dock: {
+          marina: 'Blue Haven Marina, Leeward',
+          marinaLink: 'https://www.igymarinas.com/marinas/blue-haven-marina/',
+          radioChannel: 'Ch 16',
+          eta: '~15:00',
+          etd: 'Jan 7 after guests disembark',
+          notes: 'File SailClear departure ≥24 h before the yacht leaves TCI. Fuel and provisions before the next leg.',
+        },
+        events: [
+          { time: '09:00', title: 'Sapodilla Bay → around West end → north shore', highlight: true },
+          { time: '12:30', title: 'Lunch — Da Conch Shack, Blue Hills (by taxi from Blue Haven or tender in calm)', link: mapsLink('Da Conch Shack Providenciales'), details: ['Fresh conch salad straight from the water'] },
+          { time: '15:00', title: 'Berth Blue Haven · last afternoon on Grace Bay Beach' },
+          { time: '19:30', title: 'Farewell dinner — Coco Bistro', link: 'https://www.fodors.com/world/caribbean/turks-and-caicos-islands/places/providenciales/grace-bay/restaurants', details: ['Dinner under a palm grove · book weeks ahead · +1 649-946-5369', 'Alternative: Grace’s Cottage at Point Grace · +1 649-946-5096'], highlight: true },
+        ],
+        overnight: 'Berthed — Blue Haven Marina',
+        leg: { label: 'Sapodilla Bay → Blue Haven', route: 'Sapodilla Bay → West Caicos channel → NW Point → north shore → Blue Haven', sub: '~30 nm', miles: 35, duration: '~2 h 30 m', knots: 12 },
+      },
+
+      // ---------------- Jan 7 · Departure ----------------
+      {
+        date: 'Thursday · January 7',
+        isoDate: '2027-01-07',
+        title: 'Guest Drop-off — Providenciales International (PLS)',
+        subtitle: 'Day 13 · Breakfast aboard · Transfer to the airport',
+        events: [
+          { time: '08:30', title: 'Farewell breakfast aboard' },
+          { time: '10:00', title: 'Luggage off — transfer to Providenciales International Airport (PLS)', link: mapsLink('Providenciales International Airport'), details: ['~25 min by road from Blue Haven · arrive 2.5–3 h before international flights'], highlight: true },
+        ],
+        overnight: 'Blue Haven Marina — crew turnaround',
+      },
+    ],
+  },
 ]
 
 export function findTripById(id: string): Trip | undefined {
