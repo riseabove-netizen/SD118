@@ -33,7 +33,8 @@ function buildTripHtml(trip: Trip): string {
           const details = e.details && e.details.length
             ? `<ul class="details">${e.details.map(d => `<li>${escapeHtml(d)}</li>`).join('')}</ul>`
             : ''
-          return `<li class="event ${e.highlight ? 'hl' : ''}"><div class="ev-head">${time}${title}</div>${details}</li>`
+          const travel = e.travel ? `<div class="travel">Travel: ${escapeHtml(e.travel)}</div>` : ''
+          return `<li class="event ${e.highlight ? 'hl' : ''}"><div class="ev-head">${time}${title}</div>${travel}${details}</li>`
         })
         .join('')
       const overnight = day.overnight
@@ -177,6 +178,7 @@ function buildTripHtml(trip: Trip): string {
     font-size: 9.5pt;
   }
   ul.details li { margin: 1px 0; }
+  .travel { font-size: 10.5px; color: #b91c1c; font-weight: 600; margin: 1px 0 0 0; }
   .overnight {
     margin-top: 8px;
     padding: 5px 8px;

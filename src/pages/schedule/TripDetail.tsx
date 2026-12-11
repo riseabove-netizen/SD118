@@ -55,6 +55,12 @@ function EventRow({ event }: { event: TripEvent }) {
         )}
         <span className="flex-1 min-w-0">{titleNode}</span>
       </div>
+      {event.travel && (
+        <div className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-medium text-primary/90 bg-primary/10 border border-primary/20 rounded px-1.5 py-0.5">
+          <span aria-hidden>{travelIcon(event.travel)}</span>
+          <span>{event.travel}</span>
+        </div>
+      )}
       {event.details && event.details.length > 0 && (
         <ul className="mt-1 space-y-0.5">
           {event.details.map((d, i) => (
@@ -64,6 +70,14 @@ function EventRow({ event }: { event: TripEvent }) {
       )}
     </div>
   )
+}
+
+function travelIcon(t: string): string {
+  const x = t.toLowerCase()
+  if (x.startsWith('tender') || x.startsWith('kayak')) return '\u{1F6A4}'
+  if (x.startsWith('taxi') || x.startsWith('car')) return '\u{1F695}'
+  if (x.startsWith('walk')) return '\u{1F6B6}'
+  return '\u23F1\uFE0F'
 }
 
 function todayIsoLocal(): string {
@@ -309,6 +323,12 @@ function EditableDayCard({
                 Maps
               </button>
             </div>
+            <input
+              value={ev.travel || ''}
+              onChange={e => patchEvent(i, { travel: e.target.value })}
+              placeholder="Travel time from the yacht (e.g. Tender ~5 min + taxi ~10 min)"
+              className="w-full bg-card border border-border rounded px-2 py-1 text-xs"
+            />
             <textarea
               value={(ev.details || []).join('\n')}
               onChange={e => patchEvent(i, { details: e.target.value.split('\n').filter(Boolean) })}
