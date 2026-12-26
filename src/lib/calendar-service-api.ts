@@ -113,7 +113,7 @@ export function buildStatusMap(
   for (const u of system.units) {
     for (const it of system.items) {
       const key = `${u.id}|${it.id}`
-      const eff = effectiveLastDate(it.seedLastDone, last[key])
+      const eff = effectiveLastDate(it.seedByUnit?.[u.id] ?? it.seedLastDone, last[key])
       out[key] = computeStatus(it.interval, eff)
     }
   }

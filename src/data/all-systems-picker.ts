@@ -103,10 +103,12 @@ function toCalendarGroup(sys: CalendarSystem): PickerGroup {
     label: sys.label,
     icon: sys.tileEmoji || '🗓️',
     systems: units.map(u => ({
-      // Encode unit in the id so the log carries it, e.g. "jetski#jetski",
+      // Encode unit in the id so the log carries it, e.g. "jetski#gray",
       // "ac-chillers#lower". The server treats this as an opaque systemId
       // so it survives round-trip; the picker splits on '#' for display.
-      id: units.length === 1 && u.id === sys.id ? sys.id : `${sys.id}#${u.id}`,
+      // A unit whose id equals the system id (tender, yellow jetski) uses
+      // the bare id, which keeps its earlier history.
+      id: u.id === sys.id ? sys.id : `${sys.id}#${u.id}`,
       label: units.length === 1 ? sys.label : `${sys.label} — ${u.label}`,
       icon: sys.tileEmoji || '🗓️',
       kind: 'calendar' as const,

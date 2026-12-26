@@ -86,10 +86,10 @@ export function CalendarSystemPage() {
     // Fetch scheduled service history (calendar-service sheet) and
     // per-unit custom repair history (maintenance sheet) in parallel.
     // For multi-unit calendar systems each unit lands under
-    // `<systemId>#<unitId>`; single-unit systems (jetski, tender) use the
-    // bare system id. Query all of them and merge.
+    // `<systemId>#<unitId>`; single-unit systems (tender) and a unit whose
+    // id equals the system id (yellow jetski) use the bare system id.
     const unitIds = system!.units.length > 1
-      ? system!.units.map(u => `${system!.id}#${u.id}`)
+      ? system!.units.map(u => u.id === system!.id ? system!.id : `${system!.id}#${u.id}`)
       : [system!.id]
     try {
       const [evs, ...states] = await Promise.all([
@@ -289,8 +289,9 @@ export function CalendarSystemPage() {
                 const hrs = ev.HoursAtService && ev.HoursAtService !== '0'
                   ? `${ev.HoursAtService} h`
                   : null
-                const unitSuffix = ev.SystemId.includes('#')
-                  ? ev.SystemId.split('#')[1]
+                const unitId = ev.SystemId.split('#')[1] || ev.SystemId
+                const unitSuffix = system.units.length > 1
+                  ? system.units.find(u => u.id === unitId)?.label || null
                   : null
                 return (
                   <li key={ev.EventId} className="rounded-md border border-border bg-card p-2.5">

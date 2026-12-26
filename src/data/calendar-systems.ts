@@ -30,6 +30,10 @@ export interface CalendarServiceItem {
   // adoption. Used as a fallback when the log has no history for this
   // (unit × item) pair.
   seedLastDone?: string
+  // Same idea, but per unit — for systems whose units have different
+  // histories (e.g. the older yellow jetski vs the newer gray one).
+  // Units not listed have no pre-app history.
+  seedByUnit?: Record<string, string>
 }
 
 export interface CalendarSystem {
@@ -227,42 +231,54 @@ export const CALENDAR_SYSTEMS: CalendarSystem[] = [
   },
 
   // ------------------------------------------------------------------
-  // Jetski — same schedule as tender minus the raw-water filter
+  // Jetskis — same schedule as tender minus the raw-water filter.
+  // The yellow (original) ski keeps the unit id 'jetski' so everything
+  // logged before the gray one arrived stays attached to it.
   // ------------------------------------------------------------------
   {
     id: 'jetski',
     label: 'Jetski',
     tileEmoji: '🛶',
-    tileBlurb: 'Yearly/100h engine service · monthly bilge · wear ring',
-    units: [{ id: 'jetski', label: 'Jetski' }],
+    tileBlurb: 'Yellow & gray · yearly/100h engine service · spark plugs · monthly bilge',
+    units: [
+      { id: 'jetski', label: 'Yellow Jetski' },
+      { id: 'gray', label: 'Gray Jetski' },
+    ],
     items: [
       {
         id: 'oil-change',
         label: 'Change engine oil',
         detail: 'Yearly or every 100 hours.',
         interval: { kind: 'yearly' },
-        seedLastDone: '2026-05-15',
+        seedByUnit: { jetski: '2026-05-15' },
       },
       {
         id: 'oil-filter',
         label: 'Replace oil filter',
         detail: 'Yearly or every 100 hours, with oil change.',
         interval: { kind: 'yearly' },
-        seedLastDone: '2026-05-15',
+        seedByUnit: { jetski: '2026-05-15' },
+      },
+      {
+        id: 'spark-plugs',
+        label: 'Replace spark plugs',
+        detail: 'Every 2 years or 200 hours.',
+        interval: { kind: 'months', every: 24 },
+        seedByUnit: { jetski: '2026-09-13' },
       },
       {
         id: 'fuel-filter',
         label: 'Replace fuel filter',
         detail: 'Yearly or every 100 hours.',
         interval: { kind: 'yearly' },
-        seedLastDone: '2026-05-15',
+        seedByUnit: { jetski: '2026-05-15' },
       },
       {
         id: 'anodes',
         label: 'Inspect and replace anodes',
         detail: 'Yearly or every 100 hours.',
         interval: { kind: 'yearly' },
-        seedLastDone: '2026-05-15',
+        seedByUnit: { jetski: '2026-05-15' },
       },
       {
         id: 'bilge-clean',
