@@ -151,6 +151,7 @@ export function ReviewPage() {
       comments: '',
       wind: '',
       sea_conditions: '',
+      towing_tender: '',
     }
 
     // Pull any AI-extracted values
@@ -318,6 +319,9 @@ export function ReviewPage() {
     },
   })
   // —————————— end re-upload ——————————
+
+  // Running entries feed the burn curve, so they need a towing answer.
+  const needsTowing = !values.entry_type && !values.towing_tender
 
   const set = (key: string, val: string) =>
     setValues(prev => ({ ...prev, [key]: val }))
@@ -847,6 +851,32 @@ export function ReviewPage() {
           <EngineTable values={values} onChange={set} />
         </div>
 
+        {/* Towing — always a question, never a chip. Splits the burn curve in the sheet. */}
+        <div className="space-y-2">
+          <Label id="towing_tender_label">Towing tender?</Label>
+          <div role="radiogroup" aria-labelledby="towing_tender_label" className="grid grid-cols-2 gap-2">
+            {['Yes', 'No'].map(opt => {
+              const on = values.towing_tender === opt
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => set('towing_tender', opt)}
+                  className={`h-11 rounded-md border text-sm font-medium transition-colors ${
+                    on
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-input bg-background text-foreground hover:border-primary/60'
+                  }`}
+                >
+                  {opt}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
         {/* Conditions */}
         {(() => {
           const keys = ['wind','sea_conditions']
@@ -894,9 +924,13 @@ export function ReviewPage() {
           </p>
         )}
 
+        {needsTowing && (
+          <p className="text-sm text-muted-foreground">Answer “Towing tender?” to save this entry.</p>
+        )}
+
         <Button
           onClick={() => mutation.mutate()}
-          disabled={mutation.isPending}
+          disabled={mutation.isPending || needsTowing}
           className="w-full h-14 text-base"
         >
           {mutation.isPending ? 'Saving…' : 'Save to Log'}

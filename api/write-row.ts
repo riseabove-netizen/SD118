@@ -98,6 +98,7 @@ const ENGINE_LOG_COLUMNS: { col: string; key: string; formula?: (row: number) =>
   { col: 'AU', key: 'stbd_inlet_manifold_temp' },    // Inlet Manifold Temp STBD
   { col: 'AV', key: '__waves' },                     // Waves (sea + wind)
   { col: 'AW', key: '__comments' },                  // Comments
+  { col: 'AX', key: 'towing_tender' },               // Towing tender? Yes / No (splits the Burn Curve tab)
 ]
 
 const LAST_COL = ENGINE_LOG_COLUMNS[ENGINE_LOG_COLUMNS.length - 1].col
