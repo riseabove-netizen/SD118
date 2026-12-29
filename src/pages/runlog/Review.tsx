@@ -843,15 +843,8 @@ export function ReviewPage() {
           </div>
         </div>
 
-        {/* Engines — single editable comparison table (Port | STBD | Avg) */}
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider border-b border-border pb-2">
-            Engines
-          </h3>
-          <EngineTable values={values} onChange={set} />
-        </div>
-
-        {/* Towing — always a question, never a chip. Splits the burn curve in the sheet. */}
+        {/* Towing — always a question, never a chip. Splits the burn curve in the
+            sheet and sets how the engine readings below are judged. */}
         <div className="space-y-2">
           <Label id="towing_tender_label">Towing tender?</Label>
           <div role="radiogroup" aria-labelledby="towing_tender_label" className="grid grid-cols-2 gap-2">
@@ -875,6 +868,14 @@ export function ReviewPage() {
               )
             })}
           </div>
+        </div>
+
+        {/* Engines — single editable comparison table (Port | STBD | Avg) */}
+        <div className="space-y-3">
+          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider border-b border-border pb-2">
+            Engines
+          </h3>
+          <EngineTable values={values} onChange={set} />
         </div>
 
         {/* Conditions */}

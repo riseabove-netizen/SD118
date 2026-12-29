@@ -49,7 +49,24 @@ const HINTS: Record<string, { high: string; low: string }> = {
   inlet_manifold_temp: { high: 'Charge-air cooler fouled, ER hot, turbo overspeeding.', low: 'Sensor drift.' },
 }
 
-type Status = 'inline' | 'high' | 'low' | 'nobench' | 'missing' | 'nocompare'
+// Towing the tender adds drag, so at the same RPM the engines burn more fuel and
+// run hotter. These are the readings that can rise for that reason, with how far
+// above the RPM average (larger of pct / abs) is still put down to towing.
+// Anything past this, or high on one engine only, keeps the normal check.
+// Pressures and voltage are left out on purpose: towing doesn't explain those.
+const TOWING: Record<string, { pct: number; abs: number; note: string }> = {
+  fuel_rate:           { pct: 0.30, abs: 10, note: 'Extra drag from the tender means more fuel at the same RPM.' },
+  engine_load:         { pct: 0.40, abs: 15, note: 'Engines are working harder to pull the tender.' },
+  coolant_temp:        { pct: 0,    abs: 7,  note: 'Slightly warmer under tow load. Should level off; ease RPM if it keeps climbing.' },
+  oil_temp:            { pct: 0,    abs: 8,  note: 'Slightly warmer under tow load. Should level off; ease RPM if it keeps climbing.' },
+  trans_oil_temp:      { pct: 0,    abs: 9,  note: 'Gearbox is carrying more load. Should level off; ease RPM if it keeps climbing.' },
+  fuel_temp:           { pct: 0,    abs: 9,  note: 'Warmer engines return warmer fuel to the tanks.' },
+  exhaust_temp_l:      { pct: 0.18, abs: 50, note: 'More fuel burned at the same RPM raises exhaust temperature.' },
+  exhaust_temp_r:      { pct: 0.18, abs: 50, note: 'More fuel burned at the same RPM raises exhaust temperature.' },
+  inlet_manifold_temp: { pct: 0,    abs: 13, note: 'Turbos are pushing more air under tow load.' },
+}
+
+type Status = 'towing' | 'inline' | 'high' | 'low' | 'nobench' | 'missing' | 'nocompare'
 
 function nearestBand(bands: RpmBand[], rpm: number): RpmBand | null {
   if (!bands.length) return null
@@ -70,6 +87,16 @@ function classify(actual: number, avg: number | null, sigma: number | null, tolP
   return { status: delta > 0 ? 'high' : 'low', delta, tol }
 }
 
+type Check = ReturnType<typeof classify>
+
+/** A high reading that towing accounts for: within the allowance, and the other engine is up too. */
+function explainedByTowing(key: string, avg: number | null, own: Check, other: Check | null): boolean {
+  const t = TOWING[key]
+  if (!t || avg == null || own.status !== 'high') return false
+  if (own.delta > Math.max(Math.abs(avg) * t.pct, t.abs)) return false
+  return !other || other.status === 'nobench' || own.delta - other.delta <= own.tol
+}
+
 function fmt(n: number | null | undefined, digits = 1): string {
   if (n == null || Number.isNaN(n)) return '—'
   const f = Math.pow(10, digits)
@@ -82,6 +109,7 @@ function StatusDot({ s }: { s: Status }) {
     s === 'inline' ? 'bg-emerald-500' :
     s === 'high'   ? 'bg-red-500' :
     s === 'low'    ? 'bg-amber-500' :
+    s === 'towing' ? 'bg-sky-400' :
     s === 'missing'? 'bg-red-500 animate-pulse' :
     'bg-white/15'
   return <span className={`inline-block w-1.5 h-1.5 rounded-full ${cls}`} />
@@ -91,6 +119,7 @@ function borderForStatus(s: Status): string {
   if (s === 'missing') return 'border-red-500/60 bg-red-500/5'
   if (s === 'high') return 'border-red-500/40 bg-red-500/5'
   if (s === 'low') return 'border-amber-500/40 bg-amber-500/5'
+  if (s === 'towing') return 'border-sky-400/40 bg-sky-400/5'
   if (s === 'inline') return 'border-emerald-500/30 bg-emerald-500/5'
   return 'border-white/10 bg-black/30'
 }
@@ -99,6 +128,7 @@ function textForStatus(s: Status): string {
   if (s === 'high') return 'text-red-400'
   if (s === 'low') return 'text-amber-400'
   if (s === 'missing') return 'text-red-400 placeholder-red-400/60'
+  if (s === 'towing') return 'text-sky-300'
   if (s === 'inline') return 'text-emerald-100'
   return 'text-foreground'
 }
@@ -120,6 +150,8 @@ export function EngineTable({ values, onChange }: Props) {
   const portBand = data && !Number.isNaN(portRpm) ? nearestBand(data.bands, portRpm) : null
   const stbdBand = data && !Number.isNaN(stbdRpm) ? nearestBand(data.bands, stbdRpm) : null
 
+  const towing = values.towing_tender === 'Yes'
+
   const rows = FIELDS.map(f => {
     const portKey = `port_${f.key}`
     const stbdKey = `stbd_${f.key}`
@@ -133,22 +165,42 @@ export function EngineTable({ values, onChange }: Props) {
     // Determine per-cell status.
     // Non-benchmarkable fields (engine_hours, rpm, coolant_level): 'nocompare' but still red-highlight if missing.
     const isBenchmarked = f.tolAbs > 0 || f.tolPct > 0
+    const check = (raw: string, actual: number, bench?: { avg: number | null; sigma: number | null }): Check | null =>
+      raw && isBenchmarked ? classify(actual, bench?.avg ?? null, bench?.sigma ?? null, f.tolPct, f.tolAbs) : null
+    const portCheck = check(portRaw, portActual, portBench)
+    const stbdCheck = check(stbdRaw, stbdActual, stbdBench)
     let portCls: Status
     let stbdCls: Status
     if (!portRaw) portCls = 'missing'
     else if (!isBenchmarked) portCls = 'nocompare'
-    else portCls = classify(portActual, portBench?.avg ?? null, portBench?.sigma ?? null, f.tolPct, f.tolAbs).status
+    else portCls = portCheck!.status
     if (!stbdRaw) stbdCls = 'missing'
     else if (!isBenchmarked) stbdCls = 'nocompare'
-    else stbdCls = classify(stbdActual, stbdBench?.avg ?? null, stbdBench?.sigma ?? null, f.tolPct, f.tolAbs).status
+    else stbdCls = stbdCheck!.status
 
-    // Hint (skip for the RPM row itself)
+    if (towing && portCheck && explainedByTowing(f.key, portBench?.avg ?? null, portCheck, stbdCheck)) portCls = 'towing'
+    if (towing && stbdCheck && explainedByTowing(f.key, stbdBench?.avg ?? null, stbdCheck, portCheck)) stbdCls = 'towing'
+
+    // Comment under the row (skip for the RPM row itself)
     let hint: string | null = null
+    let hintLabel = 'Check: '
     if (isBenchmarked && HINTS[f.key]) {
-      if (portCls === 'high' || stbdCls === 'high') hint = HINTS[f.key].high
+      if (portCls === 'high' || stbdCls === 'high') {
+        hint = HINTS[f.key].high
+        if (towing && TOWING[f.key]) {
+          const oneSided = portCheck && stbdCheck && Math.abs(portCheck.delta - stbdCheck.delta) > Math.max(portCheck.tol, stbdCheck.tol)
+          hintLabel = oneSided
+            ? 'One engine higher than the other, so not just towing. Check: '
+            : 'Higher than towing should cause. Check: '
+        }
+      }
       else if (portCls === 'low' || stbdCls === 'low') hint = HINTS[f.key].low
+      else if (portCls === 'towing' || stbdCls === 'towing') {
+        hintLabel = 'Likely from towing: '
+        hint = TOWING[f.key].note
+      }
     }
-    return { f, portKey, stbdKey, portRaw, stbdRaw, portCls, stbdCls, avgLabel, hint }
+    return { f, portKey, stbdKey, portRaw, stbdRaw, portCls, stbdCls, avgLabel, hint, hintLabel }
   })
 
   const rpmHeader =
@@ -167,10 +219,11 @@ export function EngineTable({ values, onChange }: Props) {
         </div>
         {isLoading && <span className="text-[11px] text-muted-foreground">loading benchmarks…</span>}
         {error && <span className="text-[11px] text-red-400">bench load failed</span>}
-        <div className="text-[10px] text-muted-foreground flex items-center gap-2 uppercase tracking-wide">
+        <div className="text-[10px] text-muted-foreground flex flex-wrap items-center gap-2 uppercase tracking-wide">
           <span className="flex items-center gap-1"><StatusDot s="inline" />in-line</span>
           <span className="flex items-center gap-1"><StatusDot s="high" />above</span>
           <span className="flex items-center gap-1"><StatusDot s="low" />below</span>
+          {towing && <span className="flex items-center gap-1"><StatusDot s="towing" />towing</span>}
           <span className="flex items-center gap-1"><StatusDot s="missing" />missing</span>
         </div>
       </div>
@@ -234,7 +287,7 @@ export function EngineTable({ values, onChange }: Props) {
               {row.hint && (
                 <tr className={idx % 2 === 0 ? 'bg-black/10' : ''}>
                   <td colSpan={4} className="px-3 pb-2 text-[11px] text-muted-foreground">
-                    <span className="font-semibold text-foreground">Check: </span>{row.hint}
+                    <span className="font-semibold text-foreground">{row.hintLabel}</span>{row.hint.replace(/^Check /, '')}
                   </td>
                 </tr>
               )}
