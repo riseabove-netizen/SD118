@@ -100,13 +100,27 @@ export function IsmIndexPage() {
           <Tile
             onClick={() => setLocation('/ism/drills')}
             id="drills"
-            title="Drills / Testing"
-            description="Mandatory drills and equipment testing schedule"
+            title="Drills"
+            description="Mandatory drills and training"
             tone="amber"
             icon={
               <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10"/>
                 <polyline points="12 6 12 12 16 14"/>
+              </svg>
+            }
+          />
+
+          <Tile
+            onClick={() => setLocation('/ism/testing')}
+            id="testing"
+            title="GMDSS and general equipment testing"
+            description="Test schedule, history and logging"
+            tone="red"
+            icon={
+              <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4.9 19.1a10 10 0 010-14.2M7.8 16.2a6 6 0 010-8.4M16.2 7.8a6 6 0 010 8.4M19.1 4.9a10 10 0 010 14.2"/>
+                <circle cx="12" cy="12" r="2"/>
               </svg>
             }
           />

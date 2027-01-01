@@ -118,7 +118,7 @@ export function MenuPage() {
           id="ism"
           label="ISM"
           href="/ism"
-          description="Operating, Emergency, Fire Safety & Drills"
+          description="Operating, Emergency, Fire Safety, Drills & Testing"
         />
         <MenuItem
           icon="📖"

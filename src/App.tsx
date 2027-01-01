@@ -28,6 +28,7 @@ import { IsmPreviewPage } from '@/pages/ism/Preview'
 import { FireSafetyIndexPage } from '@/pages/ism/FireSafety'
 import { FireSafetyPlanPage } from '@/pages/ism/FireSafetyPlan'
 import { FireEquipmentPage } from '@/pages/ism/FireEquipment'
+import { EquipmentTestsIndexPage, EquipmentTestsPage } from '@/pages/ism/EquipmentTests'
 import { DrillsPage } from '@/pages/ism/Drills'
 import { PerformDrillPage } from '@/pages/ism/PerformDrill'
 import { SafetyEquipmentTestPage } from '@/pages/ism/SafetyEquipmentTest'
@@ -176,6 +177,15 @@ function AppRoutes() {
       </Route>
       <Route path="/ism/anchor-watch">
         <AuthGuard><AnchorWatchPage /></AuthGuard>
+      </Route>
+      <Route path="/ism/testing/gmdss">
+        <EquipmentTestsPage key="gmdss" section="gmdss" />
+      </Route>
+      <Route path="/ism/testing/general">
+        <EquipmentTestsPage key="general" section="general" />
+      </Route>
+      <Route path="/ism/testing">
+        <AuthGuard><EquipmentTestsIndexPage /></AuthGuard>
       </Route>
       <Route path="/ism/drills/perform">
         <AuthGuard><PerformDrillPage /></AuthGuard>
