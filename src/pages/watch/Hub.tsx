@@ -65,6 +65,12 @@ export function WatchHubPage() {
           description="Upload and log engine readings"
         />
         <Tile
+          icon="🧭"
+          label="Compass Deviation Log"
+          href="/watch/compass"
+          description="Record often while cruising and after every major change of direction"
+        />
+        <Tile
           icon="🔍"
           label="Engine Room Inspection Log"
           href="/inspection"

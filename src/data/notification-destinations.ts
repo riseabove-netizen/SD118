@@ -116,6 +116,7 @@ const runlogOptions: DestinationOption[] = [
 const watchOptions: DestinationOption[] = [
   { label: 'Anchor watch (current log)', value: '/ism/anchor-watch' },
   { label: 'Watch hub', value: '/watch' },
+  { label: 'Compass deviation log', value: '/watch/compass' },
   { label: 'Watch calendar', value: '/watch/calendar' },
   { label: 'Watch duties (daily)', value: '/watch/duties' },
 ]

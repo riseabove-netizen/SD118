@@ -60,6 +60,7 @@ import { ScheduleCalendarPage } from '@/pages/schedule/Calendar'
 // Watch Duties
 import { WatchHubPage } from '@/pages/watch/Hub'
 import { WatchCalendarPage } from '@/pages/watch/Calendar'
+import { CompassLogPage } from '@/pages/watch/CompassLog'
 import { WatchDutiesPage } from '@/pages/watch/Duties'
 
 // Maintenance
@@ -270,6 +271,9 @@ function AppRoutes() {
       </Route>
       <Route path="/watch/calendar">
         <AuthGuard><WatchCalendarPage /></AuthGuard>
+      </Route>
+      <Route path="/watch/compass">
+        <AuthGuard><CompassLogPage /></AuthGuard>
       </Route>
       <Route path="/watch/duties">
         <AuthGuard><WatchDutiesPage /></AuthGuard>

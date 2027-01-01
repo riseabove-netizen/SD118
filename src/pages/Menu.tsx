@@ -104,7 +104,7 @@ export function MenuPage() {
           id="watch"
           label="Watch Duties"
           href="/watch"
-          description="Watch calendar, running log & engine room inspections"
+          description="Watch calendar, running log, compass & engine room inspections"
         />
         <MenuItem
           icon="🗓️"
