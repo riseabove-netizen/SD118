@@ -58,28 +58,6 @@ export const FORMS_CATALOG: ISMForm[] = [
   // ─── OPERATING PROCEDURES ────────────────────────────────────────────────
 
   {
-    formId: 'watchkeeping-in-port',
-    formName: 'Watchkeeping in Port',
-    formType: 'operating',
-    category: 'Operating Procedures',
-    items: [
-      { id: 'wip-1', label: 'Captains instructions', indent: 0 },
-      { id: 'wip-2', label: 'Mooring', indent: 0 },
-      { id: 'wip-3', label: 'Passerelle/Gangway', indent: 0 },
-      { id: 'wip-4', label: 'Fenders and lines', indent: 0 },
-      { id: 'wip-5', label: 'Security level', indent: 0 },
-      { id: 'wip-6', label: 'Weather forecast', indent: 0 },
-      { id: 'wip-7', label: 'Persons on board and locations', indent: 0 },
-      { id: 'wip-8', label: 'Communications equipment status', indent: 0 },
-      { id: 'wip-9', label: 'Lighting status', indent: 0 },
-      { id: 'wip-10', label: 'Shore power and water', indent: 0 },
-      { id: 'wip-11', label: 'Other equipment status', indent: 0 },
-      { id: 'wip-12', label: 'Expected visitors or movements', indent: 0 },
-      { id: 'wip-13', label: 'Port/Marina protocols', indent: 0 },
-    ],
-  },
-
-  {
     formId: 'watchkeeping-at-sea',
     formName: 'Watchkeeping at Sea',
     formType: 'operating',
