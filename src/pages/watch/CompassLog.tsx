@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import geomagnetism from 'geomagnetism'
+import { Link } from 'wouter'
 import { MenuLayout } from '@/components/MenuLayout'
 import { getCrewName, getToken, isViewer } from '@/lib/auth'
 import { useGeolocation } from '@/lib/useGeolocation'
@@ -94,15 +95,29 @@ function Instrument({ image, name, where, value, onChange, placeholder }: {
   image: string; name: string; where: string; value: string; onChange: (v: string) => void; placeholder: string
 }) {
   return (
-    <label className="flex items-center gap-3">
-      <img src={`/assets/compass/${image}.jpg`} alt="" className="w-24 h-16 object-cover rounded-lg border border-border flex-shrink-0" />
+    <label className="flex items-center gap-4">
+      <img src={`/assets/compass/${image}.jpg`} alt="" width={720} height={540} className="w-[46%] max-w-64 h-auto rounded-lg border border-border flex-shrink-0" />
       <span className="flex-1 min-w-0">
         <span className="block font-medium">{name}</span>
         <span className="block text-sm text-muted-foreground">{where}</span>
+        <input inputMode="decimal" aria-label={name} placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} className={`${INPUT} mt-2 max-w-40`} />
       </span>
-      <input inputMode="decimal" aria-label={name} placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} className={`${INPUT} !w-24 text-center`} />
     </label>
   )
+}
+
+// Position handed over by the running log. Both halves or neither, so a logged
+// latitude is never paired with this device's longitude.
+function fromRunningLog(): { lat: string; lon: string } | null {
+  const log = window.history.state?.runningLog
+  if (!log) return null
+  const show = (v: unknown, h: 'NS' | 'EW') => {
+    const s = String(v ?? '').trim()
+    const n = parseCoord(s, h)
+    return n == null ? s : formatCoord(n, h)
+  }
+  const lat = show(log.latitude, 'NS'), lon = show(log.longitude, 'EW')
+  return lat && lon ? { lat, lon } : { lat: '', lon: '' }
 }
 
 const EMPTY = { satellite: '', steering: '', autopilot: '', body: '', trueBearing: '', gyroBearing: '' }
@@ -113,8 +128,9 @@ export function CompassLogPage() {
   const [loadError, setLoadError] = useState('')
   const [expanded, setExpanded] = useState(false)
   const [at, setAt] = useState(utcNow())
-  const [lat, setLat] = useState('')
-  const [lon, setLon] = useState('')
+  const [handover] = useState(fromRunningLog)
+  const [lat, setLat] = useState(handover?.lat || '')
+  const [lon, setLon] = useState(handover?.lon || '')
   const [form, setForm] = useState(EMPTY)
   const [manualVar, setManualVar] = useState<{ value: string; side: 'E' | 'W' } | null>(null)
   const [signature, setSignature] = useState(getCrewName() || '')
@@ -203,13 +219,25 @@ export function CompassLogPage() {
           </p>
         </div>
 
+        {handover && !message?.ok && (
+          <div role="status" className="rounded-xl border border-border bg-card px-4 py-3 flex items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold">Running log saved</p>
+              <p className="text-sm text-muted-foreground">
+                {handover.lat ? 'Its position is filled in below. Add the compass headings.' : 'It had no full position. Check the one below.'}
+              </p>
+            </div>
+            <Link href="/menu" className="min-h-11 flex items-center px-2 text-sm font-medium text-primary hover:underline">Skip</Link>
+          </div>
+        )}
+
         {!isViewer() && (
           <Card title="New reading">
             <div className="p-4 space-y-4">
               <p className="text-sm text-muted-foreground">Hold a steady course and read the instruments at the same moment.</p>
-              <Instrument image="satellite-compass" name="Satellite compass" where="HDG, true" placeholder="017.1" value={form.satellite} onChange={v => set({ satellite: v })} />
-              <Instrument image="steering-compass" name="Steering compass" where="At the white line" placeholder="024" value={form.steering} onChange={v => set({ steering: v })} />
-              <Instrument image="autopilot" name="Autopilot" where="Heading, M (optional)" placeholder="027" value={form.autopilot} onChange={v => set({ autopilot: v })} />
+              <Instrument image="satellite-compass-display" name="Satellite compass" where="HDG, true" placeholder="049.6" value={form.satellite} onChange={v => set({ satellite: v })} />
+              <Instrument image="steering-compass-dome" name="Steering compass" where="At the white line" placeholder="024" value={form.steering} onChange={v => set({ steering: v })} />
+              <Instrument image="autopilot-display" name="Autopilot" where="Heading, M (optional)" placeholder="061" value={form.autopilot} onChange={v => set({ autopilot: v })} />
             </div>
 
             <div className="p-4 border-t border-border space-y-3">

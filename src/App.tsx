@@ -18,7 +18,6 @@ import { PlaidUnloadedPage } from '@/pages/expenses/PlaidUnloaded'
 // Running Log
 import { UploadPage } from '@/pages/runlog/Upload'
 import { ReviewPage } from '@/pages/runlog/Review'
-import { SuccessPage } from '@/pages/runlog/Success'
 
 // ISM
 import { IsmIndexPage } from '@/pages/ism/Index'
@@ -146,9 +145,6 @@ function AppRoutes() {
       </Route>
       <Route path="/runlog/review">
         <AuthGuard><ReviewPage /></AuthGuard>
-      </Route>
-      <Route path="/runlog/success">
-        <AuthGuard><SuccessPage /></AuthGuard>
       </Route>
 
       {/* ISM */}

@@ -10,6 +10,7 @@ export function NmeaCard({ state, onRefresh, onUseOld, filled }: {
   onUseOld?: () => void
   filled?: number
 }) {
+  if (state.phase === 'paused') return null
   const busy = state.phase === 'asking'
   let title = 'Getting live readings', detail = 'Asking the NMEA computer on board.'
   if (state.phase === 'live') {

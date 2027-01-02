@@ -10,6 +10,9 @@ import { requireCrew, sheetsAuth } from './_plaid.js'
 // and the computer answers it with a fresh reading. Ten-minute records go to
 // the "NMEA Log" tab.
 const TAB = 'NMEA Log'
+// Off until the Wi-Fi gateway is installed. Also set NMEA_PAUSED in src/lib/nmea.ts.
+// Records sent meanwhile are dropped, so the program does not queue them.
+const PAUSED = true
 const SHEET_ID = (process.env.SPREADSHEET_ID || process.env.GOOGLE_SHEET_ID || process.env.SHEET_ID || '')
   .trim().replace(/^['"]+|['"]+$/g, '')
 const EPOCH = Date.UTC(1899, 11, 30)
@@ -180,6 +183,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ ok: true })
     }
     if (op === 'record') {
+      if (PAUSED) return res.status(200).json({ saved: 0, paused: true })
       if (!SHEET_ID) return res.status(500).json({ error: 'Server not configured' })
       if (!Array.isArray(body.records) || !body.records.length || body.records.length > 50) return res.status(400).json({ error: 'Send 1 to 50 records' })
       const good = body.records.map(clean).filter((x): x is Clean => !!x)

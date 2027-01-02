@@ -3,7 +3,11 @@ import { getToken } from './auth'
 
 export type NmeaReading = { at: string; fields: Record<string, string> }
 type Saved = { savedAt: number; reading: NmeaReading }
+/** Off until the NMEA Wi-Fi gateway is installed. Also set PAUSED in api/nmea.ts. */
+export const NMEA_PAUSED = true
+
 export type NmeaState =
+  | { phase: 'paused' }
   | { phase: 'asking' }
   | { phase: 'live' | 'old'; savedAt: number; reading: NmeaReading }
   | { phase: 'offline' | 'silent' | 'error' }
@@ -30,9 +34,10 @@ function stored(): Saved | null {
  * With `reuse`, a reading taken in the last five minutes is used instead.
  */
 export function useNmea(reuse: boolean) {
-  const [state, setState] = useState<NmeaState>({ phase: 'asking' })
+  const [state, setState] = useState<NmeaState>({ phase: NMEA_PAUSED ? 'paused' : 'asking' })
   const run = useRef(0)
   const ask = useCallback(async () => {
+    if (NMEA_PAUSED) return
     const mine = ++run.current
     const show = (s: NmeaState) => { if (run.current === mine) setState(s) }
     show({ phase: 'asking' })
@@ -57,6 +62,7 @@ export function useNmea(reuse: boolean) {
     } catch { show({ phase: 'error' }) }
   }, [])
   useEffect(() => {
+    if (NMEA_PAUSED) return clearNmea()
     const s = reuse ? stored() : null
     if (s) setState({ phase: 'live', ...s })
     else { clearNmea(); ask() }

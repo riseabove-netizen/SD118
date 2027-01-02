@@ -201,7 +201,12 @@ export function ReviewPage() {
     onSuccess: () => {
       sessionStorage.removeItem('extractedData')
       clearNmea()
-      setLocation('/runlog/success')
+      // Next step of the watch: the compass reading, at the position just logged.
+      // Replaces this page so going back cannot save the same entry twice.
+      setLocation('/watch/compass', {
+        replace: true,
+        state: { runningLog: { latitude: values.latitude, longitude: values.longitude } },
+      })
     },
   })
 
