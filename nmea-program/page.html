@@ -1,0 +1,65 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rise Above NMEA</title>
+<style>
+:root{color-scheme:dark;--bg:#0d0f12;--card:#16191e;--line:#2a2f37;--tx:#f2f4f7;--mu:#a3abb8;--red:#e0353b;--ok:#4cc38a;--warn:#f5b544}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:24px 20px 48px}h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 12px}
+header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px}small,.mu{color:var(--mu)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}.status b{display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--red);flex:none}.dot.on{background:var(--ok)}.dot.mid{background:var(--warn)}
+table{width:100%;border-collapse:collapse}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}th{color:var(--mu);font-weight:600;font-size:13px}tr:last-child td{border:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}.two .card{margin:0 0 16px}
+label{display:block;font-size:13px;color:var(--mu)}input:not([type=checkbox]),select{width:100%;margin-top:4px;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:7px;padding:9px;font:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button{background:#c4262c;color:#fff;border:0;border-radius:7px;padding:10px 18px;font:600 15px inherit;font-family:inherit;cursor:pointer}button.alt{background:transparent;border:1px solid var(--line)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}.check{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:15px}.check input{accent-color:var(--red);width:17px;height:17px}
+.alert{border-color:var(--warn);color:var(--warn)}.alert p{margin:4px 0}h3{font-size:14px;margin:18px 0 8px}summary{cursor:pointer;font-weight:600}[hidden]{display:none!important}
+#msg{min-height:22px}
+</style></head><body><main>
+<header><h1>Rise Above NMEA</h1><small id="ver"></small></header>
+<section class="card status" aria-live="polite">
+<div><b><i class="dot" id="d1"></i>Gateway</b><span id="gw"></span><br><small id="gw2"></small></div>
+<div><b><i class="dot" id="d2"></i>Rise Above app</b><span id="app"></span><br><small id="ping"></small></div>
+<div><b><i class="dot" id="d3"></i>10-minute log</b><span id="rec"></span><br><small id="wait"></small></div>
+</section>
+<section class="card alert" id="alert" hidden></section>
+<form class="card" id="sign" hidden><h2>Sign in to the app</h2><p class="mu">Use the crew code once. Only a sign-in key is kept on this computer.</p>
+<div class="row"><input id="code" type="password" aria-label="Crew code" autocomplete="off" style="max-width:220px;margin:0"><button>Sign in</button></div></form>
+<div class="two"><section class="card"><h2>Engines, live</h2><table><thead><tr><th>Reading</th><th>Port</th><th>Starboard</th></tr></thead><tbody id="eng"></tbody></table></section>
+<section class="card"><h2>Boat, live</h2><table><tbody id="nav"></tbody></table></section></div>
+<form class="card" id="set"><h2>Settings</h2>
+<div class="grid"><label>Gateway address<input id="host" placeholder="for example 192.168.1.50"></label><label>Port<input id="port" type="number" min="1" max="65535"></label>
+<label>Connection<select id="proto"><option value="tcp">TCP</option><option value="udp">UDP</option></select></label></div>
+<h3>Which is which</h3><p class="mu">The lists show what the network is sending now, with live values. Run an engine or generator to recognise it.</p><div class="grid" id="maps"></div>
+<div class="row"><label class="check"><input type="checkbox" id="auto">Start with Windows</label><label class="check"><input type="checkbox" id="awake">Keep this computer awake</label></div>
+<div class="row"><button>Save settings</button><button type="button" class="alt" id="now">Save a record now</button><span id="msg" role="status"></span></div></form>
+<details class="card"><summary>Messages heard on the network</summary><p class="mu" id="pgns"></p></details>
+</main><script>
+const $=i=>document.getElementById(i),E=[['rpm','RPM',0],['engine_hours','Engine hours',1],['fuel_rate','Fuel rate, L/h',1],['coolant_temp','Coolant, °C',0],['oil_temp','Engine oil, °C',0],['oil_press','Engine oil, kPa',0],['trans_oil_temp','Transmission oil, °C',0],['trans_oil_press','Transmission oil, kPa',0],['fuel_temp','Fuel, °C',0],['fuel_pressure','Fuel, kPa',0],['engine_load','Load, %',0],['battery_voltage','ECU battery, V',1],['exhaust_temp_l','Exhaust left, °C',0],['exhaust_temp_r','Exhaust right, °C',0],['inlet_manifold_temp','Inlet manifold, °C',0]];
+const M=[['port_engine','Port engine','eng'],['stbd_engine','Starboard engine','eng'],['gen_port','Port generator','eng'],['gen_stbd','Starboard generator','eng'],['fuel_daily','Daily tank','tank'],['fuel_aft','Aft main tank','tank'],['fuel_fwd','FWD main tank','tank'],['port_exhaust_temp_l','Port exhaust left','temp'],['port_exhaust_temp_r','Port exhaust right','temp'],['stbd_exhaust_temp_l','Starboard exhaust left','temp'],['stbd_exhaust_temp_r','Starboard exhaust right','temp'],['port_fuel_temp','Port fuel temperature','temp'],['stbd_fuel_temp','Starboard fuel temperature','temp'],['port_inlet_manifold_temp','Port inlet manifold','temp'],['stbd_inlet_manifold_temp','Starboard inlet manifold','temp']];
+const TT=['Fuel','Fresh water','Waste water','Live well','Oil','Black water','Gasoline'],TP={0:'Sea',1:'Outside',2:'Inside',3:'Engine room',4:'Main cabin',14:'Exhaust gas',15:'Shaft seal'};
+const clock=s=>s?new Date(s).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'',txt=(i,s)=>{if($(i).textContent!==s)$(i).textContent=s};
+function dm(v,p,w){if(v==null)return'';const h=v<0?p[1]:p[0];let t=Math.round(Math.abs(v)*60000);return String(Math.floor(t/60000)).padStart(w,'0')+'°'+((t%60000)/1000).toFixed(3).padStart(6,'0')+"'"+h}
+function rows(el,data){el.replaceChildren(...data.map(r=>{const tr=document.createElement('tr');r.forEach(c=>{const td=document.createElement('td');td.textContent=c===''||c==null?'—':c;tr.append(td)});return tr}))}
+let loaded=false,sig='',cfg;
+function maps(s){const o=s.options,k=JSON.stringify(o.map(x=>[x.kind,x.key,x.src,x.multi]));if(k===sig&&loaded){document.querySelectorAll('#maps option[data-k]').forEach(p=>{const x=o.find(y=>y.kind+y.key+'@'+y.src===p.dataset.k);if(x)p.textContent=name(x)});return}
+ const keep={};M.forEach(m=>keep[m[0]]=$('m_'+m[0])?$('m_'+m[0]).value:(cfg.map[m[0]]||''));const caps={};M.forEach(m=>{if(m[2]==='tank')caps[m[0]]=$('c_'+m[0])?$('c_'+m[0]).value:(cfg.cap[m[0]]||'')});sig=k;
+ $('maps').replaceChildren(...M.flatMap(([id,l,kind])=>{const lab=document.createElement('label'),sel=document.createElement('select');lab.textContent=l;sel.id='m_'+id;sel.add(new Option('Not on the network',''));
+ o.filter(x=>x.kind===kind).forEach(x=>{const p=new Option(name(x),x.multi?x.key+'@'+x.src:x.key);p.dataset.k=x.kind+x.key+'@'+x.src;sel.add(p)});
+ const v=keep[id];if(v&&![...sel.options].some(p=>p.value===v))sel.add(new Option((kind==='eng'?'Engine ':'Sensor ')+v.replace('@',', device ')+', not heard now',v));sel.value=v;lab.append(sel);
+ if(kind!=='tank')return[lab];const c=document.createElement('label'),i=document.createElement('input');c.textContent=l+' size, L (blank = from sensor)';i.id='c_'+id;i.type='number';i.min=0;i.value=caps[id];c.append(i);return[lab,c]}))}
+function name(x){const d=x.multi?', device '+x.src:'';if(x.kind==='eng')return'Engine '+x.inst+d+(x.v>=0?' ('+Math.round(x.v)+' RPM)':'');if(x.kind==='tank')return(TT[x.type]||'Type '+x.type)+' '+x.inst+d+' ('+x.v.toFixed(0)+'%'+(x.cap?' of '+Math.round(x.cap)+' L':'')+')';return(TP[x.type]||'Type '+x.type)+' '+x.inst+d+' ('+x.v.toFixed(0)+' °C)'}
+async function tick(){let s;try{s=await(await fetch('/status')).json()}catch{txt('gw','The program is not running. Start Rise Above NMEA again.');$('d1').className=$('d2').className=$('d3').className='dot';return}
+ cfg=s.config;const v=s.reading.values,live=s.frameAge>=0&&s.frameAge<15;txt('ver','Version '+s.version);txt('gw',s.gateway);txt('gw2',live?s.frames.toLocaleString()+' messages received':s.gatewayUp?'Waiting for NMEA 2000 messages':'');$('d1').className='dot'+(live?' on':s.gatewayUp?' mid':'');
+ txt('app',s.app);txt('ping',s.lastPing?'Last running log filled at '+clock(s.lastPing):'No running log has asked for readings yet');$('d2').className='dot'+(s.appUp?' on':'');
+ txt('rec',s.lastSent?'Last record saved at '+clock(s.lastSent):'No record saved since starting');txt('wait',s.waiting?s.waiting+' waiting to be sent':'');$('d3').className='dot'+(s.lastSent&&!s.waiting?' on':' mid');
+ $('sign').hidden=s.signedIn&&s.app!=='Sign in with the crew code';const w=[...s.reading.warnings];if(s.wrongProtocol)w.unshift('The gateway is sending NMEA 0183. On its NMEA Server page, set this server to RAW.');$('alert').hidden=!w.length;const at=w.join('|');if($('alert').dataset.t!==at){$('alert').dataset.t=at;$('alert').replaceChildren(...w.map(t=>{const p=document.createElement('p');p.textContent=t;return p}))}
+ const n=(k,d)=>v[k]==null?'':v[k].toFixed(d);rows($('eng'),E.map(([k,l,d])=>[l,n('port_'+k,d),n('stbd_'+k,d)]));
+ const g=s.reading,run={0:'None',1:'Port',2:'Starboard',3:'Both'}[v.gen_running];rows($('nav'),[['GPS time (UTC)',g.gpsTime?g.at.slice(0,16).replace('T',' '):''],['Latitude',dm(v.lat,'NS',2)],['Longitude',dm(v.lon,'EW',3)],['Course over ground',v.cog_true!=null?n('cog_true',0)+'° true':v.cog_mag!=null?n('cog_mag',0)+'° magnetic':''],['Speed over ground, kt',n('sog',1)],['Heading, true',n('heading_true',0)],['Depth, m',n('depth',1)],['True wind',v.wind_speed!=null?n('wind_speed',0)+' kt from '+n('wind_dir',0)+'°':''],['Daily tank, L',n('fuel_daily',0)],['Aft main tank, L',n('fuel_aft',0)],['FWD main tank, L',n('fuel_fwd',0)],['Generator running',run||''],['Port generator hours',n('gen_port_hours',1)],['Starboard generator hours',n('gen_stbd_hours',1)]]);
+ maps(s);if(!loaded){loaded=true;$('host').value=cfg.host;$('port').value=cfg.port;$('proto').value=cfg.proto;$('auto').checked=cfg.autoStart;$('awake').checked=cfg.keepAwake}
+ txt('pgns',Object.entries(s.pgns).sort((a,b)=>a[0]-b[0]).map(([k,c])=>k+' ('+c+')').join(', ')||'None yet')}
+async function send(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json();txt('msg',r.ok?'Saved':j.error);if(r.ok)setTimeout(()=>txt('msg',''),4000);tick();return r.ok}
+$('set').onsubmit=e=>{e.preventDefault();const map={},cap={};M.forEach(m=>{map[m[0]]=$('m_'+m[0]).value;if(m[2]==='tank'&&+$('c_'+m[0]).value>0)cap[m[0]]=+$('c_'+m[0]).value});send('/settings',{host:$('host').value,port:+$('port').value,proto:$('proto').value,map,cap,autoStart:$('auto').checked,keepAwake:$('awake').checked})};
+$('sign').onsubmit=async e=>{e.preventDefault();if(await send('/signin',{code:$('code').value}))$('code').value=''};$('now').onclick=()=>send('/record',{});
+tick();setInterval(tick,1500)</script></body></html>

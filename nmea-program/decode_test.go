@@ -1,0 +1,76 @@
+package main
+
+import (
+	"math"
+	"os"
+	"os/exec"
+	"strings"
+	"testing"
+	"time"
+)
+
+func simLines(t *testing.T) []string {
+	c := exec.Command("node", "sim.js", "print")
+	c.Dir = "."
+	c.Stderr = os.Stderr
+	b, err := c.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.Split(string(b), "\n")
+}
+
+var mapAll = Config{Map: map[string]string{"port_engine": "0", "stbd_engine": "1", "gen_port": "2", "gen_stbd": "3", "fuel_daily": "0/0", "fuel_aft": "0/1", "fuel_fwd": "0/2", "port_exhaust_temp_l": "14/0", "port_exhaust_temp_r": "14/1", "stbd_exhaust_temp_l": "14/2", "stbd_exhaust_temp_r": "14/3"}, Cap: map[string]float64{"fuel_fwd": 16000}}
+
+func TestAgainstCanboat(t *testing.T) {
+	s, now := NewStore(), time.Now()
+	for _, l := range simLines(t) {
+		s.Line(l, now)
+	}
+	r := s.Read(mapAll, now)
+	// apparent 20.41 kt at 30° off 117°, boat 13.1 kt over 115°
+	a, b := 147/deg, 115/deg
+	n, e := 10.5*knot*math.Cos(a)-13.1*math.Cos(b), 10.5*knot*math.Sin(a)-13.1*math.Sin(b)
+	want := map[string]float64{"lat": 25.44746, "lon": -78.10975, "cog_true": 115, "sog": 13.1, "heading_true": 117, "depth": 13.1,
+		"wind_speed": math.Hypot(n, e), "wind_dir": norm(math.Atan2(e, n) * deg),
+		"port_rpm": 1721, "stbd_rpm": 1720, "port_oil_press": 424, "stbd_oil_press": 404, "port_oil_temp": 88, "port_coolant_temp": 81, "stbd_coolant_temp": 80,
+		"port_battery_voltage": 26.3, "stbd_battery_voltage": 26.4, "port_fuel_rate": 127, "stbd_fuel_rate": 131, "port_engine_hours": 1948.1, "stbd_engine_hours": 1951.1,
+		"port_fuel_pressure": 780, "stbd_fuel_pressure": 760, "port_engine_load": 47, "stbd_engine_load": 48, "port_trans_oil_press": 2272, "port_trans_oil_temp": 48,
+		"fuel_daily": 4500, "fuel_aft": 10465, "fuel_fwd": 12040, "port_exhaust_temp_l": 478, "stbd_exhaust_temp_r": 503, "gen_running": 1, "gen_port_hours": 5120.5}
+	for k, w := range want {
+		if g, ok := r.Values[k]; !ok || math.Abs(g-w) > 0.06+w*3e-5 {
+			t.Errorf("%s = %v (%v), want %v", k, g, ok, w)
+		}
+	}
+	if !r.GPS || len(r.Warn) != 0 {
+		t.Error("gps/warn", r.GPS, r.Warn)
+	}
+	if v := s.Read(mapAll, now.Add(2*time.Minute)).Values; len(v) != 0 {
+		t.Error("old values must disappear", v)
+	}
+}
+
+func TestBadInput(t *testing.T) {
+	s, now := NewStore(), time.Now()
+	// not-available engine data, a broken fast packet, junk
+	for _, l := range []string{"", "x", "$YDGGA,1", "1 R 09F20017 00 FF FF FF FF FF FF FF", "1 R 09F20117 20 1A 00 10 00 10 00 10", "1 R 09F20117 22 00 10 00 10 00 10 00", "1 R 09F80117 FF FF FF 7F FF FF FF 7F", "1 R zz 00", "1 R 09F20117", "1 R 09F20017 00", "1 R 09F11217 01 02"} {
+		s.Line(l, now)
+	}
+	if v := s.Read(mapAll, now).Values; len(v) != 0 {
+		t.Error(v)
+	}
+}
+
+func TestClash(t *testing.T) {
+	s, now := NewStore(), time.Now()
+	s.Line("1 R 09F20017 00 00 10 FF FF 7F FF FF", now)
+	s.Line("1 R 09F20018 00 00 20 FF FF 7F FF FF", now)
+	r := s.Read(mapAll, now)
+	if _, ok := r.Values["port_rpm"]; ok || len(r.Warn) != 1 {
+		t.Error("clash must be blank with a warning", r)
+	}
+	c := Config{Map: map[string]string{"port_engine": "0@23", "stbd_engine": "0@24"}}
+	if v := s.Read(c, now).Values; v["port_rpm"] != 1024 || v["stbd_rpm"] != 2048 {
+		t.Error(v)
+	}
+}

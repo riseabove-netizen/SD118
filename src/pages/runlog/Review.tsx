@@ -10,6 +10,8 @@ import { compressImageToJpegBase64 } from '@/lib/imageCompress'
 import { useMutation } from '@tanstack/react-query'
 import { formatDate, formatTime } from '@/lib/utils'
 import { EngineTable } from '@/components/EngineTable'
+import { NmeaCard } from '@/components/NmeaCard'
+import { clearNmea, nmeaFields, useNmea, type NmeaReading } from '@/lib/nmea'
 
 // Shared suffix list used by both ENGINE_FIELDS (UI) and MERGE_TARGETS (re-upload).
 const ENGINE_FIELDS_LIST = [
@@ -198,6 +200,7 @@ export function ReviewPage() {
     mutationFn: () => writeRow(values),
     onSuccess: () => {
       sessionStorage.removeItem('extractedData')
+      clearNmea()
       setLocation('/runlog/success')
     },
   })
@@ -323,8 +326,25 @@ export function ReviewPage() {
   // Running entries feed the burn curve, so they need a towing answer.
   const needsTowing = !values.entry_type && !values.towing_tender
 
-  const set = (key: string, val: string) =>
+  const typed = useRef<Set<string>>(new Set())
+  const set = (key: string, val: string) => {
+    typed.current.add(key)
     setValues(prev => ({ ...prev, [key]: val }))
+  }
+
+  // Readings from the boat's NMEA network replace what was read from photos,
+  // but never anything typed here. They arrive after the first render, so the
+  // fields stay open for editing instead of turning into chips.
+  const nmea = useNmea(true)
+  const [nmeaFilled, setNmeaFilled] = useState(0)
+  const fillFromNmea = (reading: NmeaReading) => {
+    const entries = Object.entries(nmeaFields(reading)).filter(([k]) => !typed.current.has(k))
+    setNmeaFilled(entries.length)
+    setValues(prev => ({ ...prev, ...Object.fromEntries(entries) }))
+  }
+  useEffect(() => {
+    if (nmea.state.phase === 'live') fillFromNmea(nmea.state.reading)
+  }, [nmea.state])
 
   // Snapshot which non-engine keys were pre-filled at page load. Only those keys
   // are collapsed into chips. Keys blank at load stay as inputs forever, even
@@ -412,6 +432,13 @@ export function ReviewPage() {
             Check and edit values before saving.
           </p>
         </div>
+
+        <NmeaCard
+          state={nmea.state}
+          filled={nmeaFilled}
+          onRefresh={nmea.ask}
+          onUseOld={() => nmea.state.phase === 'old' && fillFromNmea(nmea.state.reading)}
+        />
 
         {/* Raw AI response — debug panel for when fields don't populate.
             Collapsed by default; opens on tap. Always visible if there IS a raw payload. */}

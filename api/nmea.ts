@@ -1,0 +1,181 @@
+import type { VercelRequest, VercelResponse } from '@vercel/node'
+import { getCache } from '@vercel/functions'
+import geomagnetism from 'geomagnetism'
+import { google } from 'googleapis'
+import { requireCrew, sheetsAuth } from './_plaid.js'
+
+// Link between the NMEA program on the boat's Windows computer and the running
+// log. The computer calls out every few seconds (poll), so the boat's router
+// needs no open ports. Opening the running log leaves a request in the cache,
+// and the computer answers it with a fresh reading. Ten-minute records go to
+// the "NMEA Log" tab.
+const TAB = 'NMEA Log'
+const SHEET_ID = (process.env.SPREADSHEET_ID || process.env.GOOGLE_SHEET_ID || process.env.SHEET_ID || '')
+  .trim().replace(/^['"]+|['"]+$/g, '')
+const EPOCH = Date.UTC(1899, 11, 30)
+const DAY = 86400000
+
+type Values = Record<string, number>
+type Raw = { at?: unknown; tzOffsetMin?: unknown; values?: unknown }
+export type Reading = { at: string; fields: Record<string, string> }
+
+// [key, decimals, lowest, highest]. Anything outside is a faulty sensor, not a reading.
+const ENGINE: [string, number, number, number][] = [
+  ['engine_hours', 1, 0, 200000], ['rpm', 0, 0, 5000], ['fuel_rate', 0, 0, 2000],
+  ['coolant_temp', 0, -40, 200], ['trans_oil_temp', 0, -40, 250], ['oil_press', 0, 0, 2000],
+  ['oil_temp', 0, -40, 250], ['trans_oil_press', 0, 0, 6500], ['fuel_temp', 0, -40, 200],
+  ['fuel_pressure', 0, 0, 6500], ['engine_load', 0, 0, 125], ['coolant_level', 0, 0, 1],
+  ['battery_voltage', 1, 0, 60], ['exhaust_temp_l', 0, -40, 1000], ['exhaust_temp_r', 0, -40, 1000],
+  ['inlet_manifold_temp', 0, -40, 300],
+]
+const GEN = ['none', 'port', 'starboard', 'both']
+const POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
+
+const turn = (a: number) => ((a % 360) + 360) % 360
+const round = (v: number, d: number) => Number(v.toFixed(d))
+function dm(v: number, hemi: string, width: number): string {
+  const t = Math.round(Math.abs(v) * 60000)
+  return `${String(Math.floor(t / 60000)).padStart(width, '0')}°${((t % 60000) / 1000).toFixed(3).padStart(6, '0')}'${v < 0 ? hemi[1] : hemi[0]}`
+}
+
+/** Checks one snapshot and turns it into the units and wording of the running log. */
+function clean(raw: Raw) {
+  const at = typeof raw?.at === 'string' ? Date.parse(raw.at) : NaN
+  if (!Number.isFinite(at) || Math.abs(Date.now() - at) > 400 * DAY || at > Date.now() + DAY) return null
+  const v = (raw.values && typeof raw.values === 'object' ? raw.values : {}) as Values
+  const get = (k: string, lo: number, hi: number): number | null =>
+    typeof v[k] === 'number' && v[k] >= lo && v[k] <= hi ? v[k] : null
+
+  const lat = get('lat', -90, 90), lon = get('lon', -180, 180)
+  const out: Record<string, number | string | null> = {
+    latitude: lat != null && lon != null ? dm(lat, 'NS', 2) : null,
+    longitude: lat != null && lon != null ? dm(lon, 'EW', 3) : null,
+  }
+  // The log keeps COG in degrees magnetic; GPS units normally send true.
+  let cog = get('cog_mag', 0, 360)
+  const cogTrue = get('cog_true', 0, 360)
+  if (cog == null && cogTrue != null) {
+    let variation = get('variation', -90, 90)
+    if (variation == null && lat != null && lon != null) {
+      try { variation = geomagnetism.model(new Date(at)).point([lat, lon]).decl } catch { /* stays blank */ }
+    }
+    if (variation != null) cog = cogTrue - variation
+  }
+  const sog = get('sog', 0, 60)
+  // A boat that is not moving has no course.
+  out.cog = cog != null && sog != null && sog >= 0.5 ? Math.round(turn(cog)) % 360 : null
+  out.sog = sog != null ? round(sog, 1) : null
+  const heading = get('heading_true', 0, 360)
+  out.heading = heading != null ? Math.round(heading) % 360 : null
+  const depth = get('depth', 0, 12000)
+  out.depth = depth != null ? round(depth, 1) : null
+  const ws = get('wind_speed', 0, 200), wd = get('wind_dir', 0, 360)
+  out.windSpeed = ws != null && wd != null ? Math.round(ws) : null
+  out.windDir = ws != null && wd != null ? Math.round(wd) % 360 : null
+  for (const k of ['fuel_daily', 'fuel_aft', 'fuel_fwd']) {
+    const x = get(k, 0, 100000)
+    out[k] = x != null ? Math.round(x) : null
+  }
+  const gen = get('gen_running', 0, 3)
+  out.gen_running = gen != null ? GEN[gen] ?? null : null
+  for (const k of ['gen_port_hours', 'gen_stbd_hours']) {
+    const x = get(k, 0, 200000)
+    out[k] = x != null ? round(x, 1) : null
+  }
+  for (const side of ['port', 'stbd']) for (const [k, d, lo, hi] of ENGINE) {
+    const x = get(`${side}_${k}`, lo, hi)
+    out[`${side}_${k}`] = x != null ? round(x, d) : null
+    if (k === 'coolant_level') out[`${side}_${k}`] = v[`${side}_coolant_low`] === 1 ? 'LOW' : null
+  }
+  const tz = typeof raw.tzOffsetMin === 'number' && Math.abs(raw.tzOffsetMin) <= 840 ? raw.tzOffsetMin : 0
+  return { at, tz, out }
+}
+type Clean = NonNullable<ReturnType<typeof clean>>
+
+/** The fields the running log form can take. */
+function forForm({ at, out }: Clean): Reading {
+  const fields: Record<string, string> = {}
+  for (const [k, v] of Object.entries(out)) {
+    if (v == null || ['heading', 'depth', 'windSpeed', 'windDir', 'gen_port_hours', 'gen_stbd_hours'].includes(k)) continue
+    fields[k] = String(v)
+  }
+  if (typeof out.windSpeed === 'number' && typeof out.windDir === 'number') {
+    fields.wind = `${out.windSpeed}kt ${POINTS[Math.round(out.windDir / 22.5) % 16]}`
+  }
+  return { at: new Date(at).toISOString(), fields }
+}
+
+const COLUMNS = ['latitude', 'longitude', 'cog', 'sog', 'heading', 'depth', 'windSpeed', 'windDir',
+  'fuel_daily', 'fuel_aft', 'fuel_fwd', 'gen_running', 'gen_port_hours', 'gen_stbd_hours',
+  ...ENGINE.flatMap(([k]) => [`port_${k}`, `stbd_${k}`])]
+const serial = (ms: number) => Math.round((ms - EPOCH) / 1000) / 86400
+function toRow({ at, tz, out }: Clean) {
+  const local = serial(at + tz * 60000)
+  return [Math.floor(local), local % 1, serial(at), ...COLUMNS.map(k => out[k] ?? '')]
+}
+
+async function save(records: Clean[]) {
+  const sheets = google.sheets({ version: 'v4', auth: sheetsAuth(true) })
+  // A record is sent again if the connection dropped before the answer came back.
+  const r = await sheets.spreadsheets.values.get({
+    spreadsheetId: SHEET_ID, range: `'${TAB}'!C5:C`, valueRenderOption: 'UNFORMATTED_VALUE',
+  })
+  const second = (s: number) => Math.round(s * 86400)
+  const have = new Set((r.data.values || []).map(x => second(Number(x[0]))))
+  const rows = records.map(toRow).filter(x => {
+    const k = second(x[2] as number)
+    return !have.has(k) && !!have.add(k)
+  })
+  if (rows.length) {
+    await sheets.spreadsheets.values.append({
+      spreadsheetId: SHEET_ID, range: `'${TAB}'!A4`, valueInputOption: 'RAW', requestBody: { values: rows },
+    })
+  }
+  return rows.length
+}
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'no-store')
+  if (!requireCrew(req, res)) return
+  const op = String(req.query.op || '')
+  const body = (req.body || {}) as Record<string, any>
+  const cache = getCache({ namespace: 'nmea' })
+  const now = Date.now()
+  try {
+    if (req.method === 'GET' && op === 'answer') {
+      const live = await cache.get('live') as { savedAt: number; reading: Reading } | null
+      const fresh = !!live && live.savedAt >= Number(req.query.since || 0)
+      return res.status(200).json({ fresh, savedAt: live?.savedAt ?? null, now, reading: live?.reading ?? null })
+    }
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
+
+    if (op === 'request') {
+      const beat = await cache.get('beat') as { at: number; bus: boolean } | null
+      await cache.set('request', { id: `${now}-${Math.random().toString(36).slice(2, 8)}`, at: now }, { ttl: 120 })
+      return res.status(200).json({ since: now, online: !!beat && now - beat.at < 150000, bus: !!beat?.bus })
+    }
+    if (op === 'poll') {
+      if (body.heartbeat) await cache.set('beat', { at: now, bus: !!body.bus }, { ttl: 3600 })
+      const r = await cache.get('request') as { id: string; at: number } | null
+      return res.status(200).json({ request: r && now - r.at < 60000 ? r.id : '' })
+    }
+    if (op === 'reading') {
+      const c = clean(body.reading)
+      if (!c) return res.status(400).json({ error: 'The reading has no valid time' })
+      await cache.set('live', { savedAt: now, reading: forForm(c) }, { ttl: 3600 })
+      await cache.set('beat', { at: now, bus: !!body.bus }, { ttl: 3600 })
+      return res.status(200).json({ ok: true })
+    }
+    if (op === 'record') {
+      if (!SHEET_ID) return res.status(500).json({ error: 'Server not configured' })
+      if (!Array.isArray(body.records) || !body.records.length || body.records.length > 50) return res.status(400).json({ error: 'Send 1 to 50 records' })
+      const good = body.records.map(clean).filter((x): x is Clean => !!x)
+      if (!good.length) return res.status(400).json({ error: 'The records have no valid time' })
+      return res.status(200).json({ saved: await save(good) })
+    }
+    return res.status(400).json({ error: 'Unknown request' })
+  } catch (e) {
+    console.error('nmea', op, e)
+    return res.status(500).json({ error: 'The NMEA link failed. Try again.' })
+  }
+}

@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button'
 import { extractFromImages } from '@/lib/api'
 import { compressImageToJpegBase64 } from '@/lib/imageCompress'
 import { useMutation } from '@tanstack/react-query'
+import { NmeaCard } from '@/components/NmeaCard'
+import { useNmea } from '@/lib/nmea'
 
 /**
  * Merge multiple extraction responses — for each field, take the first
@@ -47,6 +49,9 @@ export function UploadPage() {
   const [, setLocation] = useLocation()
   const [files, setFiles] = useState<File[]>([])
   const [dragOver, setDragOver] = useState(false)
+  // Opening this page asks the NMEA computer on board for a fresh reading.
+  const nmea = useNmea(false)
+  const live = nmea.state.phase === 'live'
   // Optional instructions sent to Claude along with the photos.
   const [instructions, setInstructions] = useState('')
   const cameraInputRef = useRef<HTMLInputElement>(null)
@@ -137,10 +142,19 @@ export function UploadPage() {
   return (
     <MenuLayout title="Running Log" showBack backHref="/menu">
       <div className="space-y-6">
+        <NmeaCard state={nmea.state} onRefresh={nmea.ask} />
+        {live && (
+          <Button type="button" onClick={() => { sessionStorage.removeItem('extractedData'); setLocation('/runlog/review') }} disabled={mutation.isPending} className="w-full h-14 text-base">
+            Continue with NMEA Readings
+          </Button>
+        )}
+
         <div>
           <h2 className="text-xl font-bold">Upload Engine Photos</h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Take photos of your engine gauges. AI will extract the readings.
+            {live
+              ? 'Optional. Photos fill the readings that NMEA does not send.'
+              : 'Take photos of your engine gauges. AI will extract the readings.'}
           </p>
         </div>
 
@@ -273,15 +287,17 @@ export function UploadPage() {
           {mutation.isPending ? 'Extracting readings…' : 'Extract Readings'}
         </Button>
 
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => setLocation('/runlog/review')}
-          disabled={mutation.isPending}
-          className="w-full h-12 text-sm"
-        >
-          Skip — Fill Manually
-        </Button>
+        {!live && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setLocation('/runlog/review')}
+            disabled={mutation.isPending}
+            className="w-full h-12 text-sm"
+          >
+            Skip — Fill Manually
+          </Button>
+        )}
 
         <p className="text-center text-xs text-muted-foreground">
           Photos are read by Claude Vision AI to auto-fill engine gauges.
