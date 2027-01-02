@@ -12,15 +12,16 @@ const defaultApp = "https://sd118-runlog.vercel.app"
 const defaultHost = "192.168.33.2" // the YDWG-02 on the yacht's network
 
 type Config struct {
-	Host      string             `json:"host"`
-	Port      int                `json:"port"`
-	Proto     string             `json:"proto"`
-	App       string             `json:"app"`
-	Token     string             `json:"token,omitempty"`
-	Map       map[string]string  `json:"map"`
-	Cap       map[string]float64 `json:"cap"`
-	AutoStart bool               `json:"autoStart"`
-	KeepAwake bool               `json:"keepAwake"`
+	Host       string             `json:"host"`
+	Port       int                `json:"port"`
+	Proto      string             `json:"proto"`
+	App        string             `json:"app"`
+	Token      string             `json:"token,omitempty"`
+	Map        map[string]string  `json:"map"`
+	Cap        map[string]float64 `json:"cap"`
+	WindOffset float64            `json:"windOffset"` // degrees added to the wind angle, starboard positive
+	AutoStart  bool               `json:"autoStart"`
+	KeepAwake  bool               `json:"keepAwake"`
 }
 
 type Settings struct {

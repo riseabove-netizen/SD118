@@ -117,3 +117,21 @@ var weatherFrames = map[string][]string{
 	"130312": {"1 R 15fd0823 ff 00 00 9f 74 ff ff ff", "1 R 15fd0823 ff 00 01 49 75 ff ff ff", "1 R 15fd0a23 ff 00 00 c0 80 0f 00 ff"},
 	"130316": {"1 R 15fd0c23 ff 00 00 36 8e 04 ff ff", "1 R 15fd0c23 ff 00 01 da 94 04 ff ff", "1 R 15fd0a23 ff 00 00 c0 80 0f 00 ff"},
 }
+
+func TestWindOffset(t *testing.T) {
+	s, now := NewStore(), time.Now()
+	for _, l := range simLines(t) {
+		s.Line(l, now)
+	}
+	c := mapAll
+	c.WindOffset = -30 // the simulated wind is 30° to starboard
+	v := s.Read(c, now).Values
+	if a := v["wind_app_angle"]; math.Min(a, 360-a) > 0.1 {
+		t.Error("apparent angle", a)
+	}
+	a, b := 117/deg, 115/deg
+	n, e := 10.5*knot*math.Cos(a)-13.1*math.Cos(b), 10.5*knot*math.Sin(a)-13.1*math.Sin(b)
+	if math.Abs(v["wind_dir"]-norm(math.Atan2(e, n)*deg)) > 0.1 || math.Abs(v["wind_speed"]-math.Hypot(n, e)) > 0.1 {
+		t.Error("true wind", v["wind_dir"], v["wind_speed"])
+	}
+}

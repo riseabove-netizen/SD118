@@ -94,9 +94,9 @@ func (s *Store) Read(c Config, now time.Time) Reading {
 	}
 	if o, src, ok := s.nav("wind/2", now); ok && !math.IsNaN(o.V) { // as the bow feels it
 		set("wind_app_speed", o.V, src)
-		set("wind_app_angle", norm(o.V2), src)
+		set("wind_app_angle", norm(o.V2+c.WindOffset), src)
 	}
-	s.wind(set, now, hdgT, cogT, sog.V, haveSog, variation.V, haveVar)
+	s.wind(set, c.WindOffset, now, hdgT, cogT, sog.V, haveSog, variation.V, haveVar)
 
 	clash := map[string]bool{}
 	for _, e := range []struct{ side, m, name string }{{"port_", "port_engine", "Port engine"}, {"stbd_", "stbd_engine", "Starboard engine"}} {
@@ -178,7 +178,8 @@ func (s *Store) Read(c Config, now time.Time) Reading {
 }
 
 // wind finds the true wind over the ground. Direction is where it blows from.
-func (s *Store) wind(set func(string, float64, byte), now time.Time, hdgT, cogT, sog float64, haveSog bool, v float64, haveVar bool) {
+// offset corrects angles measured from the bow; compass directions are left alone.
+func (s *Store) wind(set func(string, float64, byte), offset float64, now time.Time, hdgT, cogT, sog float64, haveSog bool, v float64, haveVar bool) {
 	out := func(spd, dir float64, src byte) { set("wind_speed", spd, src); set("wind_dir", norm(dir), src) }
 	if o, src, ok := s.nav("wind/0", now); ok {
 		out(o.V, o.V2, src)
@@ -192,7 +193,7 @@ func (s *Store) wind(set func(string, float64, byte), now time.Time, hdgT, cogT,
 		return
 	}
 	if o, src, ok := s.nav("wind/3", now); ok {
-		out(o.V, o.V2+hdgT, src)
+		out(o.V, o.V2+offset+hdgT, src)
 		return
 	}
 	if o, src, ok := s.nav("wind/2", now); ok && haveSog {
@@ -202,7 +203,7 @@ func (s *Store) wind(set func(string, float64, byte), now time.Time, hdgT, cogT,
 		if math.IsNaN(cogT) {
 			return
 		}
-		a, b := (o.V2+hdgT)/deg, cogT/deg
+		a, b := (o.V2+offset+hdgT)/deg, cogT/deg
 		// wind "from" vector less the boat's own motion
 		n := o.V*math.Cos(a) - sog*math.Cos(b)
 		e := o.V*math.Sin(a) - sog*math.Sin(b)

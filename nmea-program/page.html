@@ -31,6 +31,9 @@ button{background:#c4262c;color:#fff;border:0;border-radius:7px;padding:10px 18p
 <form class="card" id="set"><h2>Settings</h2>
 <div class="grid"><label>Gateway address<input id="host" placeholder="for example 192.168.1.50"></label><label>Port<input id="port" type="number" min="1" max="65535"></label>
 <label>Connection<select id="proto"><option value="tcp">TCP</option><option value="udp">UDP</option></select></label></div>
+<h3>Wind angle adjustment</h3><p class="mu">Added to the angle from the wind sensor. Positive turns it to starboard, negative to port. It corrects the true wind direction too.</p>
+<div class="grid"><label>Adjustment, degrees<input id="wind" type="number" min="-180" max="180" step="any"></label></div>
+<div class="row"><button type="button" class="alt" id="ahead">Set to 0° now</button><span class="mu" id="wsee"></span></div>
 <h3>Which is which</h3><p class="mu">The lists show what the network is sending now, with live values. Run an engine or generator to recognise it.</p><div class="grid" id="maps"></div>
 <div class="row"><label class="check"><input type="checkbox" id="auto">Start with Windows</label><label class="check"><input type="checkbox" id="awake">Keep this computer awake</label></div>
 <div class="row"><button>Save settings</button><button type="button" class="alt" id="now">Save a record now</button><span id="msg" role="status"></span></div></form>
@@ -43,7 +46,10 @@ const clock=s=>s?new Date(s).toLocaleTimeString([],{hour:'2-digit',minute:'2-dig
 function dm(v,p,w){if(v==null)return'';const h=v<0?p[1]:p[0];let t=Math.round(Math.abs(v)*60000);return String(Math.floor(t/60000)).padStart(w,'0')+'°'+((t%60000)/1000).toFixed(3).padStart(6,'0')+"'"+h}
 function side(a){const r=Math.round(a>180?360-a:a);return r+'°'+(r===0||r===180?'':a>180?' port':' starboard')}
 function rows(el,data){el.replaceChildren(...data.map(r=>{const tr=document.createElement('tr');r.forEach(c=>{const td=document.createElement('td');td.textContent=c===''||c==null?'—':c;tr.append(td)});return tr}))}
-let loaded=false,sig='',cfg;
+let loaded=false,sig='',cfg,winds=[];
+// Mean sensor angle over about 15 seconds, as the wind never holds still.
+function windRaw(){if(!winds.length)return null;const r=Math.PI/180,x=winds.reduce((t,a)=>t+Math.cos(a*r),0),y=winds.reduce((t,a)=>t+Math.sin(a*r),0);return(Math.atan2(y,x)/r+360)%360}
+function windSee(){const a=windRaw(),o=+$('wind').value||0;txt('wsee',a==null?'No wind data now':'Sensor '+side(a)+', shown as '+side((a+o+720)%360)+(o!==(cfg.windOffset||0)?'. Not saved yet':''))}
 function maps(s){const o=s.options,k=JSON.stringify(o.map(x=>[x.kind,x.key,x.src,x.multi]));if(k===sig&&loaded){document.querySelectorAll('#maps option[data-k]').forEach(p=>{const x=o.find(y=>y.kind+y.key+'@'+y.src===p.dataset.k);if(x)p.textContent=name(x)});return}
  const keep={};M.forEach(m=>keep[m[0]]=$('m_'+m[0])?$('m_'+m[0]).value:(cfg.map[m[0]]||''));const caps={};M.forEach(m=>{if(m[2]==='tank')caps[m[0]]=$('c_'+m[0])?$('c_'+m[0]).value:(cfg.cap[m[0]]||'')});sig=k;
  $('maps').replaceChildren(...M.flatMap(([id,l,kind])=>{const lab=document.createElement('label'),sel=document.createElement('select');lab.textContent=l;sel.id='m_'+id;sel.add(new Option('Not on the network',''));
@@ -58,9 +64,11 @@ async function tick(){let s;try{s=await(await fetch('/status')).json()}catch{txt
  $('sign').hidden=s.signedIn&&s.app!=='Sign in with the crew code';const w=[...s.reading.warnings];if(s.wrongProtocol)w.unshift('The gateway is sending NMEA 0183. On its NMEA Server page, set this server to RAW.');$('alert').hidden=!w.length;const at=w.join('|');if($('alert').dataset.t!==at){$('alert').dataset.t=at;$('alert').replaceChildren(...w.map(t=>{const p=document.createElement('p');p.textContent=t;return p}))}
  const n=(k,d)=>v[k]==null?'':v[k].toFixed(d);rows($('eng'),E.map(([k,l,d])=>[l,n('port_'+k,d),n('stbd_'+k,d)]));
  const g=s.reading,run={0:'None',1:'Port',2:'Starboard',3:'Both'}[v.gen_running];rows($('nav'),[['GPS time (UTC)',g.gpsTime?g.at.slice(0,16).replace('T',' '):''],['Latitude',dm(v.lat,'NS',2)],['Longitude',dm(v.lon,'EW',3)],['Course over ground',v.cog_true!=null?n('cog_true',0)+'° true':v.cog_mag!=null?n('cog_mag',0)+'° magnetic':''],['Speed over ground, kt',n('sog',1)],['Heading, true',n('heading_true',0)],['Depth, m',n('depth',1)],['True wind',v.wind_speed!=null?n('wind_speed',0)+' kt from '+n('wind_dir',0)+'°':''],['Apparent wind',v.wind_app_speed!=null?n('wind_app_speed',1)+' kt at '+side(v.wind_app_angle):''],['Water temperature, °C',n('water_temp',1)],['Air temperature, °C',n('air_temp',1)],['Atmospheric pressure, hPa',n('pressure',0)],['Daily tank, L',n('fuel_daily',0)],['Aft main tank, L',n('fuel_aft',0)],['FWD main tank, L',n('fuel_fwd',0)],['Generator running',run||''],['Port generator hours',n('gen_port_hours',1)],['Starboard generator hours',n('gen_stbd_hours',1)]]);
- maps(s);if(!loaded){loaded=true;$('host').value=cfg.host;$('port').value=cfg.port;$('proto').value=cfg.proto;$('auto').checked=cfg.autoStart;$('awake').checked=cfg.keepAwake}
- txt('pgns',Object.entries(s.pgns).sort((a,b)=>a[0]-b[0]).map(([k,c])=>k+' ('+c+')').join(', ')||'None yet')}
+ if(v.wind_app_angle==null)winds=[];else winds=[...winds,v.wind_app_angle-(cfg.windOffset||0)].slice(-10);
+ maps(s);if(!loaded){loaded=true;$('wind').value=cfg.windOffset||0;$('host').value=cfg.host;$('port').value=cfg.port;$('proto').value=cfg.proto;$('auto').checked=cfg.autoStart;$('awake').checked=cfg.keepAwake}
+ windSee();txt('pgns',Object.entries(s.pgns).sort((a,b)=>a[0]-b[0]).map(([k,c])=>k+' ('+c+')').join(', ')||'None yet')}
 async function send(u,b,m='msg'){txt(m,'Working…');const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json();txt(m,r.ok?'Saved':j.error);if(r.ok)setTimeout(()=>txt(m,''),4000);tick();return r.ok}
-$('set').onsubmit=e=>{e.preventDefault();const map={},cap={};M.forEach(m=>{map[m[0]]=$('m_'+m[0]).value;if(m[2]==='tank'&&+$('c_'+m[0]).value>0)cap[m[0]]=+$('c_'+m[0]).value});send('/settings',{host:$('host').value,port:+$('port').value,proto:$('proto').value,map,cap,autoStart:$('auto').checked,keepAwake:$('awake').checked})};
+$('set').onsubmit=e=>{e.preventDefault();const map={},cap={};M.forEach(m=>{map[m[0]]=$('m_'+m[0]).value;if(m[2]==='tank'&&+$('c_'+m[0]).value>0)cap[m[0]]=+$('c_'+m[0]).value});send('/settings',{host:$('host').value,port:+$('port').value,proto:$('proto').value,windOffset:+$('wind').value||0,map,cap,autoStart:$('auto').checked,keepAwake:$('awake').checked})};
 $('sign').onsubmit=async e=>{e.preventDefault();if(await send('/signin',{code:$('code').value},'smsg'))$('code').value=''};$('now').onclick=()=>send('/record',{});
+$('wind').oninput=windSee;$('ahead').onclick=()=>{const a=windRaw();if(a==null)return;$('wind').value=Math.round(a>180?360-a:-a);windSee();txt('msg','Press Save settings to use the new wind angle')};
 tick();setInterval(tick,1500)</script></body></html>

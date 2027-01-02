@@ -145,6 +145,11 @@ func serve(l net.Listener, st *Store, set *Settings, gw *Gateway, cl *Cloud) {
 			reply(w, map[string]string{"error": "Check the address and the port"})
 			return
 		}
+		if math.Abs(n.WindOffset) > 180 {
+			w.WriteHeader(400)
+			reply(w, map[string]string{"error": "The wind angle adjustment must be between -180 and 180"})
+			return
+		}
 		old := set.Get()
 		n.Host = strings.TrimSpace(n.Host)
 		if n.Map == nil || n.Cap == nil {
