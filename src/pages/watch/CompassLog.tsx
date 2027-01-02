@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import geomagnetism from 'geomagnetism'
 import { Link } from 'wouter'
 import { MenuLayout } from '@/components/MenuLayout'
 import { getCrewName, getToken, isViewer } from '@/lib/auth'
+import { NMEA_PAUSED, useNmea, type NmeaReading } from '@/lib/nmea'
 import { useGeolocation } from '@/lib/useGeolocation'
 
 interface Row {
@@ -91,8 +92,8 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
   )
 }
 
-function Instrument({ image, name, where, value, onChange, placeholder }: {
-  image: string; name: string; where: string; value: string; onChange: (v: string) => void; placeholder: string
+function Instrument({ image, name, where, value, onChange, onFocus, placeholder }: {
+  image: string; name: string; where: string; value: string; onChange: (v: string) => void; onFocus?: () => void; placeholder: string
 }) {
   return (
     <label className="flex items-center gap-4">
@@ -100,7 +101,7 @@ function Instrument({ image, name, where, value, onChange, placeholder }: {
       <span className="flex-1 min-w-0">
         <span className="block font-medium">{name}</span>
         <span className="block text-sm text-muted-foreground">{where}</span>
-        <input inputMode="decimal" aria-label={name} placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} className={`${INPUT} mt-2 max-w-40`} />
+        <input inputMode="decimal" aria-label={name} placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} onFocus={onFocus} className={`${INPUT} mt-2 max-w-40`} />
       </span>
     </label>
   )
@@ -150,6 +151,44 @@ export function CompassLogPage() {
     setLon(v => v || formatCoord(gLon, 'EW'))
   }, [geo.position])
 
+  // Heading, time and position from the boat. Typed values stay unless Read Data
+  // is tapped, and the running log's position stays until then too.
+  const nmea = useNmea('ask')
+  const typed = useRef(new Set<string>())
+  const wanted = useRef<'auto' | 'button'>('auto')
+  const [boat, setBoat] = useState<{ at: number; heading: number | null } | null>(null)
+  const [steeredAt, setSteeredAt] = useState(0)
+  const fill = (r: NmeaReading, all: boolean) => {
+    const free = (k: string) => all || !typed.current.has(k)
+    const b = r.boat || {}
+    const heading = typeof b.heading === 'number' ? b.heading : null
+    const useHeading = heading != null && free('satellite')
+    if (useHeading) {
+      typed.current.delete('satellite')
+      setForm(f => ({ ...f, satellite: heading.toFixed(1).padStart(5, '0') }))
+    }
+    if (free('at')) setAt(new Date(r.at).toISOString().slice(0, 16))
+    const la = parseCoord(String(b.latitude ?? ''), 'NS'), lo = parseCoord(String(b.longitude ?? ''), 'EW')
+    if (la != null && lo != null && (all || (!handover?.lat && free('position')))) {
+      setLat(formatCoord(la, 'NS'))
+      setLon(formatCoord(lo, 'EW'))
+    }
+    setBoat({ at: Date.now(), heading: useHeading ? heading : null })
+  }
+  useEffect(() => {
+    if (nmea.state.phase !== 'live') return
+    fill(nmea.state.reading, wanted.current === 'button')
+    wanted.current = 'auto'
+  }, [nmea.state])
+  const asking = nmea.state.phase === 'asking'
+  const readData = () => { setMessage(null); wanted.current = 'button'; nmea.ask() }
+  // The two headings must be from the same moment, so read the boat again as
+  // the steering compass is being entered.
+  const steeringFocus = () => {
+    if (boat?.heading != null && !form.steering && !asking && Date.now() - boat.at > 20000) { wanted.current = 'auto'; nmea.ask() }
+  }
+  const apart = boat?.heading != null && !typed.current.has('satellite') && form.steering && Math.abs(steeredAt - boat.at) > 60000
+
   const set = (patch: Partial<typeof EMPTY>) => { setMessage(null); setForm(f => ({ ...f, ...patch })) }
 
   const latitude = parseCoord(lat, 'NS')
@@ -196,6 +235,8 @@ export function CompassLogPage() {
       })
       setMessage({ ok: true, text: `Saved. Deviation ${eastWest(deviation)}.` })
       setForm(EMPTY)
+      typed.current.clear()
+      setBoat(null)
       setAt(utcNow())
       if (d.history) setData(d as LogData)
       else await load()
@@ -224,7 +265,7 @@ export function CompassLogPage() {
             <div className="flex-1 min-w-0">
               <p className="font-semibold">Running log saved</p>
               <p className="text-sm text-muted-foreground">
-                {handover.lat ? 'Its position is filled in below. Add the compass headings.' : 'It had no full position. Check the one below.'}
+                {handover.lat ? 'Its position is filled in below. Now read the steering compass.' : 'It had no full position. Check the one below.'}
               </p>
             </div>
             <Link href="/menu" className="min-h-11 flex items-center px-2 text-sm font-medium text-primary hover:underline">Skip</Link>
@@ -235,8 +276,25 @@ export function CompassLogPage() {
           <Card title="New reading">
             <div className="p-4 space-y-4">
               <p className="text-sm text-muted-foreground">Hold a steady course and read the instruments at the same moment.</p>
-              <Instrument image="satellite-compass-display" name="Satellite compass" where="HDG, true" placeholder="049.6" value={form.satellite} onChange={v => set({ satellite: v })} />
-              <Instrument image="steering-compass-dome" name="Steering compass" where="At the white line" placeholder="024" value={form.steering} onChange={v => set({ steering: v })} />
+              {!NMEA_PAUSED && (
+                <div className="space-y-2">
+                  <button type="button" onClick={readData} disabled={asking} className="w-full h-12 rounded-lg border border-primary font-semibold hover:bg-secondary disabled:opacity-60">
+                    {asking ? 'Reading the boat…' : 'Read Data'}
+                  </button>
+                  <p role="status" className={`text-sm ${apart ? 'text-amber-300' : 'text-muted-foreground'}`}>
+                    {asking ? 'Getting the heading and position.'
+                      : apart ? 'The two headings were taken more than a minute apart. Read both again.'
+                      : nmea.state.phase === 'live' && boat ? (nmea.state.reading.boat?.heading == null
+                        ? 'The boat sent no heading. Type it from the satellite compass.'
+                        : `Read from the boat at ${nmea.state.reading.at.slice(11, 19)} UTC. Now read the steering compass.`)
+                      : nmea.state.phase === 'idle' || nmea.state.phase === 'live' ? 'Fills the satellite compass heading, time and position from the boat.'
+                      : nmea.state.phase === 'silent' ? 'The boat network is sending no data. Type the heading.'
+                      : 'The computer on board did not answer. Type the heading, or try again.'}
+                  </p>
+                </div>
+              )}
+              <Instrument image="satellite-compass-display" name="Satellite compass" where="HDG, true" placeholder="049.6" value={form.satellite} onChange={v => { typed.current.add('satellite'); set({ satellite: v }) }} />
+              <Instrument image="steering-compass-dome" name="Steering compass" where="At the white line" placeholder="024" value={form.steering} onFocus={steeringFocus} onChange={v => { if (!form.steering) setSteeredAt(Date.now()); set({ steering: v }) }} />
               <Instrument image="autopilot-display" name="Autopilot" where="Heading, M (optional)" placeholder="061" value={form.autopilot} onChange={v => set({ autopilot: v })} />
             </div>
 
@@ -244,14 +302,14 @@ export function CompassLogPage() {
               <div className="flex items-end gap-2">
                 <div className="flex-1 min-w-0">
                   <Field label="Date and time (UTC)">
-                    <input type="datetime-local" value={at} onChange={e => setAt(e.target.value)} className={INPUT} />
+                    <input type="datetime-local" value={at} onChange={e => { typed.current.add('at'); setAt(e.target.value) }} className={INPUT} />
                   </Field>
                 </div>
                 <button type="button" onClick={() => setAt(utcNow())} className="h-[42px] px-4 rounded-lg border border-border text-sm font-medium hover:bg-secondary">Now</button>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Latitude"><input value={lat} placeholder="25 04.965 N" onChange={e => setLat(e.target.value)} className={INPUT} /></Field>
-                <Field label="Longitude"><input value={lon} placeholder="77 13.218 W" onChange={e => setLon(e.target.value)} className={INPUT} /></Field>
+                <Field label="Latitude"><input value={lat} placeholder="25 04.965 N" onChange={e => { typed.current.add('position'); setLat(e.target.value) }} className={INPUT} /></Field>
+                <Field label="Longitude"><input value={lon} placeholder="77 13.218 W" onChange={e => { typed.current.add('position'); setLon(e.target.value) }} className={INPUT} /></Field>
               </div>
               {geo.error && !lat && <p className="text-sm text-muted-foreground">Location is off. Copy POSN from the autopilot.</p>}
               <div className="grid grid-cols-2 gap-3">
@@ -299,7 +357,7 @@ export function CompassLogPage() {
               )}
               <Field label="Signed by"><input value={signature} maxLength={80} onChange={e => setSignature(e.target.value)} className={INPUT} /></Field>
               {message && <p role="status" className={`text-sm ${message.ok ? 'text-green-400' : 'text-red-400'}`}>{message.text}</p>}
-              <button onClick={save} disabled={saving} className="w-full h-12 rounded-lg bg-primary text-primary-foreground font-semibold disabled:opacity-50">
+              <button onClick={save} disabled={saving || (asking && !!boat)} className="w-full h-12 rounded-lg bg-primary text-primary-foreground font-semibold disabled:opacity-50">
                 {saving ? 'Saving…' : 'Save reading'}
               </button>
             </div>

@@ -7,6 +7,7 @@ import { compressImageToJpegBase64 } from '@/lib/imageCompress'
 import { useMutation } from '@tanstack/react-query'
 import { NmeaCard } from '@/components/NmeaCard'
 import { useNmea } from '@/lib/nmea'
+import { canWrite } from '@/lib/auth'
 
 /**
  * Merge multiple extraction responses — for each field, take the first
@@ -50,7 +51,17 @@ export function UploadPage() {
   const [files, setFiles] = useState<File[]>([])
   const [dragOver, setDragOver] = useState(false)
   // Opening this page asks the NMEA computer on board for a fresh reading.
-  const nmea = useNmea(false)
+  const nmea = useNmea('ask')
+  const [reading, setReading] = useState(false)
+  const readData = async () => {
+    setReading(true)
+    const s = nmea.state
+    const ok = s.phase === 'live' && Date.now() - s.savedAt < 60000 ? s.reading : await nmea.ask()
+    setReading(false)
+    if (!ok) return // the card above says why
+    sessionStorage.removeItem('extractedData')
+    setLocation('/runlog/review')
+  }
   const live = nmea.state.phase === 'live'
   // Optional instructions sent to Claude along with the photos.
   const [instructions, setInstructions] = useState('')
@@ -143,18 +154,13 @@ export function UploadPage() {
     <MenuLayout title="Running Log" showBack backHref="/menu">
       <div className="space-y-6">
         <NmeaCard state={nmea.state} onRefresh={nmea.ask} />
-        {live && (
-          <Button type="button" onClick={() => { sessionStorage.removeItem('extractedData'); setLocation('/runlog/review') }} disabled={mutation.isPending} className="w-full h-14 text-base">
-            Continue with NMEA Readings
-          </Button>
-        )}
 
         <div>
-          <h2 className="text-xl font-bold">Upload Engine Photos</h2>
+          <h2 className="text-xl font-bold">New Running Log</h2>
           <p className="text-sm text-muted-foreground mt-1">
             {live
-              ? 'Optional. Photos fill the readings that NMEA does not send.'
-              : 'Take photos of your engine gauges. AI will extract the readings.'}
+              ? 'Read Data opens the log with the boat readings filled in. To add gauge photos, choose them and tap Extract Readings. Both are used.'
+              : 'Read the boat network, or take photos of your gauges and AI will extract the readings.'}
           </p>
         </div>
 
@@ -177,11 +183,23 @@ export function UploadPage() {
         />
 
         {/* Action buttons */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-3">
           <Button
             type="button"
+            onClick={readData}
+            disabled={reading || mutation.isPending || !canWrite()}
+            className="h-20 flex flex-col items-center justify-center gap-1 px-2"
+          >
+            <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12a7 7 0 0 1 14 0M2 12a10 10 0 0 1 20 0M12 12v8M8 16l4 4 4-4"/>
+            </svg>
+            <span className="text-sm font-medium">{reading ? 'Reading…' : 'Read Data'}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
             onClick={() => cameraInputRef.current?.click()}
-            className="h-20 flex flex-col items-center justify-center gap-1"
+            className="h-20 flex flex-col items-center justify-center gap-1 px-2"
           >
             <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
@@ -193,7 +211,7 @@ export function UploadPage() {
             type="button"
             variant="outline"
             onClick={() => libraryInputRef.current?.click()}
-            className="h-20 flex flex-col items-center justify-center gap-1"
+            className="h-20 flex flex-col items-center justify-center gap-1 px-2"
           >
             <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
@@ -287,17 +305,15 @@ export function UploadPage() {
           {mutation.isPending ? 'Extracting readings…' : 'Extract Readings'}
         </Button>
 
-        {!live && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setLocation('/runlog/review')}
-            disabled={mutation.isPending}
-            className="w-full h-12 text-sm"
-          >
-            Skip — Fill Manually
-          </Button>
-        )}
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setLocation('/runlog/review', { state: { manual: true } })}
+          disabled={mutation.isPending}
+          className="w-full h-12 text-sm"
+        >
+          Skip — Fill Manually
+        </Button>
 
         <p className="text-center text-xs text-muted-foreground">
           Photos are read by Claude Vision AI to auto-fill engine gauges.

@@ -340,7 +340,7 @@ export function ReviewPage() {
   // Readings from the boat's NMEA network replace what was read from photos,
   // but never anything typed here. They arrive after the first render, so the
   // fields stay open for editing instead of turning into chips.
-  const nmea = useNmea(true)
+  const nmea = useNmea(window.history.state?.manual ? 'manual' : 'reuse')
   const [nmeaFilled, setNmeaFilled] = useState(0)
   const fillFromNmea = (reading: NmeaReading) => {
     const entries = Object.entries(nmeaFields(reading)).filter(([k]) => !typed.current.has(k))

@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { getCache } from '@vercel/functions'
 import geomagnetism from 'geomagnetism'
 import { google } from 'googleapis'
-import { requireCrew, sheetsAuth } from './_plaid.js'
+import { requireAdmin, requireCrew, sheetsAuth } from './_plaid.js'
 
 // Link between the NMEA program on the boat's Windows computer and the running
 // log. The computer calls out every few seconds (poll), so the boat's router
@@ -10,9 +10,9 @@ import { requireCrew, sheetsAuth } from './_plaid.js'
 // and the computer answers it with a fresh reading. Ten-minute records go to
 // the "NMEA Log" tab.
 const TAB = 'NMEA Log'
-// Off until the Wi-Fi gateway is installed. Also set NMEA_PAUSED in src/lib/nmea.ts.
+// Set to true to stop saving records. Also set NMEA_PAUSED in src/lib/nmea.ts.
 // Records sent meanwhile are dropped, so the program does not queue them.
-const PAUSED = true
+const PAUSED = false
 const SHEET_ID = (process.env.SPREADSHEET_ID || process.env.GOOGLE_SHEET_ID || process.env.SHEET_ID || '')
   .trim().replace(/^['"]+|['"]+$/g, '')
 const EPOCH = Date.UTC(1899, 11, 30)
@@ -20,7 +20,8 @@ const DAY = 86400000
 
 type Values = Record<string, number>
 type Raw = { at?: unknown; tzOffsetMin?: unknown; values?: unknown }
-export type Reading = { at: string; fields: Record<string, string> }
+/** `fields` fill the running log. `boat` is everything the network sent, for the compass log and the admin page. */
+export type Reading = { at: string; fields: Record<string, string>; boat: Record<string, string | number> }
 
 // [key, decimals, lowest, highest]. Anything outside is a faulty sensor, not a reading.
 const ENGINE: [string, number, number, number][] = [
@@ -104,12 +105,12 @@ function clean(raw: Raw) {
     if (k === 'coolant_level') out[`${side}_${k}`] = v[`${side}_coolant_low`] === 1 ? 'LOW' : null
   }
   const tz = typeof raw.tzOffsetMin === 'number' && Math.abs(raw.tzOffsetMin) <= 840 ? raw.tzOffsetMin : 0
-  return { at, tz, out }
+  return { at, tz, out, headingTrue: heading != null ? round(heading, 1) % 360 : null }
 }
 type Clean = NonNullable<ReturnType<typeof clean>>
 
 /** The fields the running log form can take. */
-function forForm({ at, out }: Clean): Reading {
+function forForm({ at, out, headingTrue }: Clean): Reading {
   const fields: Record<string, string> = {}
   for (const [k, v] of Object.entries(out)) {
     if (v == null || ['heading', 'depth', 'windSpeed', 'windDir', 'appWindSpeed', 'appWindAngle',
@@ -119,7 +120,9 @@ function forForm({ at, out }: Clean): Reading {
   if (typeof out.windSpeed === 'number' && typeof out.windDir === 'number') {
     fields.wind = `${out.windSpeed}kt ${POINTS[Math.round(out.windDir / 22.5) % 16]}`
   }
-  return { at: new Date(at).toISOString(), fields }
+  const boat: Reading['boat'] = {}
+  for (const [k, v] of Object.entries({ ...out, heading: headingTrue })) if (v != null) boat[k] = v
+  return { at: new Date(at).toISOString(), fields, boat }
 }
 
 const COLUMNS = ['latitude', 'longitude', 'cog', 'sog', 'heading', 'depth', 'windSpeed', 'windDir',
@@ -178,6 +181,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const fresh = !!live && live.savedAt >= Number(req.query.since || 0)
       return res.status(200).json({ fresh, savedAt: live?.savedAt ?? null, now, reading: live?.reading ?? null })
     }
+    if (req.method === 'GET' && op === 'status') {
+      if (!requireAdmin(req, res)) return
+      const [beat, recorded] = await Promise.all([cache.get('beat'), cache.get('recorded')])
+      return res.status(200).json({ now, paused: PAUSED, beat: beat ?? null, recorded: recorded ?? null })
+    }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
 
     if (op === 'request') {
@@ -203,7 +211,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!Array.isArray(body.records) || !body.records.length || body.records.length > 50) return res.status(400).json({ error: 'Send 1 to 50 records' })
       const good = body.records.map(clean).filter((x): x is Clean => !!x)
       if (!good.length) return res.status(400).json({ error: 'The records have no valid time' })
-      return res.status(200).json({ saved: await save(good) })
+      const saved = await save(good)
+      await cache.set('recorded', { at: Math.max(...good.map(x => x.at)) }, { ttl: 7 * 86400 })
+      return res.status(200).json({ saved })
     }
     return res.status(400).json({ error: 'Unknown request' })
   } catch (e) {

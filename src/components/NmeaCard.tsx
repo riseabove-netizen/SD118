@@ -12,22 +12,25 @@ export function NmeaCard({ state, onRefresh, onUseOld, filled }: {
 }) {
   if (state.phase === 'paused') return null
   const busy = state.phase === 'asking'
-  let title = 'Getting live readings', detail = 'Asking the NMEA computer on board.'
-  if (state.phase === 'live') {
+  let title = 'Reading the boat', detail = 'Asking the computer on board.'
+  if (state.phase === 'idle') {
+    title = 'Boat data not read'
+    detail = 'Tap Read Data to fill what the boat network sends.'
+  } else if (state.phase === 'live') {
     const n = filled ?? Object.keys(state.reading.fields).length
-    title = `${n} reading${n === 1 ? '' : 's'} from NMEA`
+    title = `${n} reading${n === 1 ? '' : 's'} from the boat`
     detail = `Taken at ${clock(state.reading.at)}. Check them before saving.`
   } else if (state.phase === 'old') {
-    title = 'NMEA computer did not answer'
+    title = 'The computer on board did not answer'
     detail = `Its last reading was at ${clock(state.reading.at)}. Use photos, type the readings, or try again.`
   } else if (state.phase === 'offline') {
-    title = 'NMEA computer is not connected'
+    title = 'The computer on board is not connected'
     detail = 'Use photos or type the readings.'
   } else if (state.phase === 'silent') {
-    title = 'No data on the NMEA network'
+    title = 'No data on the boat network'
     detail = 'The computer on board is connected but receives nothing. Use photos or type the readings.'
   } else if (state.phase === 'error') {
-    title = 'NMEA readings are not available'
+    title = 'Boat data is not available'
     detail = 'Check the internet connection. Photos and typing still work.'
   }
   const dot = busy ? 'bg-amber-400 animate-pulse' : state.phase === 'live' ? 'bg-emerald-400' : 'bg-muted-foreground'
@@ -45,7 +48,7 @@ export function NmeaCard({ state, onRefresh, onUseOld, filled }: {
       </div>
       {!busy && (
         <button type="button" onClick={onRefresh} className="min-h-11 shrink-0 px-2 text-sm font-medium text-primary hover:underline">
-          {state.phase === 'live' ? 'Refresh' : 'Try again'}
+          {state.phase === 'live' ? 'Read again' : state.phase === 'idle' ? 'Read Data' : 'Try again'}
         </button>
       )}
     </div>

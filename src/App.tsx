@@ -11,6 +11,7 @@ import { MenuPage } from '@/pages/Menu'
 import { SettingsPage } from '@/pages/Settings'
 import { AdminBroadcastPage } from '@/pages/AdminBroadcast'
 import { AdminScheduledBroadcastsPage } from '@/pages/AdminScheduledBroadcasts'
+import { AdminNmeaPage } from '@/pages/AdminNmea'
 import { ExpenseIntakePage } from '@/pages/expenses/Intake'
 import { PlaidLinkPage } from '@/pages/expenses/PlaidLink'
 import { PlaidUnloadedPage } from '@/pages/expenses/PlaidUnloaded'
@@ -128,6 +129,9 @@ function AppRoutes() {
       </Route>
       <Route path="/admin/scheduled">
         <AuthGuard><AdminScheduledBroadcastsPage /></AuthGuard>
+      </Route>
+      <Route path="/admin/nmea">
+        <AuthGuard><AdminNmeaPage /></AuthGuard>
       </Route>
       <Route path="/expenses">
         <AuthGuard><ExpenseIntakePage /></AuthGuard>

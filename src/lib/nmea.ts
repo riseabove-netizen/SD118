@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { getToken } from './auth'
+import { canWrite, getToken } from './auth'
 
-export type NmeaReading = { at: string; fields: Record<string, string> }
+export type NmeaReading = { at: string; fields: Record<string, string>; boat?: Record<string, string | number> }
 type Saved = { savedAt: number; reading: NmeaReading }
-/** Off until the NMEA Wi-Fi gateway is installed. Also set PAUSED in api/nmea.ts. */
-export const NMEA_PAUSED = true
+/** Set to true to stop asking the boat for readings. Also set PAUSED in api/nmea.ts. */
+export const NMEA_PAUSED: boolean = false
 
 export type NmeaState =
-  | { phase: 'paused' }
+  | { phase: 'paused' | 'idle' }
   | { phase: 'asking' }
   | { phase: 'live' | 'old'; savedAt: number; reading: NmeaReading }
   | { phase: 'offline' | 'silent' | 'error' }
@@ -30,14 +30,17 @@ function stored(): Saved | null {
 }
 
 /**
- * Asks the boat's NMEA computer for a reading as soon as the page opens.
- * With `reuse`, a reading taken in the last five minutes is used instead.
+ * Asks the boat's NMEA computer for a reading. The computer answers through this
+ * app, so it works from any device with internet. `ask` does it as the page opens,
+ * `reuse` first accepts a reading taken in the last five minutes, and `manual`
+ * waits for the Read Data button.
  */
-export function useNmea(reuse: boolean) {
-  const [state, setState] = useState<NmeaState>({ phase: NMEA_PAUSED ? 'paused' : 'asking' })
+export function useNmea(mode: 'ask' | 'reuse' | 'manual') {
+  const [state, setState] = useState<NmeaState>({ phase: NMEA_PAUSED ? 'paused' : mode === 'manual' || !canWrite() ? 'idle' : 'asking' })
   const run = useRef(0)
-  const ask = useCallback(async () => {
-    if (NMEA_PAUSED) return
+  /** Resolves with the reading if the boat answered, otherwise null. */
+  const ask = useCallback(async (): Promise<NmeaReading | null> => {
+    if (NMEA_PAUSED) return null
     const mine = ++run.current
     const show = (s: NmeaState) => { if (run.current === mine) setState(s) }
     show({ phase: 'asking' })
@@ -47,7 +50,7 @@ export function useNmea(reuse: boolean) {
       const until = Date.now() + (online ? 25000 : 0)
       do {
         if (last) await new Promise(r => setTimeout(r, 1000))
-        if (run.current !== mine) return
+        if (run.current !== mine) return null
         last = await call(`op=answer&since=${since}`, 'GET')
       } while (!last.fresh && Date.now() < until)
       const has = last.reading && Object.keys(last.reading.fields).length > 0
@@ -56,18 +59,21 @@ export function useNmea(reuse: boolean) {
         const saved = { savedAt: Date.now(), reading: last.reading as NmeaReading }
         if (run.current === mine) sessionStorage.setItem(KEY, JSON.stringify(saved))
         show({ phase: 'live', ...saved })
+        return saved.reading
       } else if (!last.fresh && has) {
         show({ phase: 'old', savedAt: Date.now() - (last.now - last.savedAt), reading: last.reading })
       } else show({ phase: online && (last.fresh || !bus) ? 'silent' : 'offline' })
     } catch { show({ phase: 'error' }) }
+    return null
   }, [])
   useEffect(() => {
     if (NMEA_PAUSED) return clearNmea()
-    const s = reuse ? stored() : null
+    if (mode === 'manual' || !canWrite()) return () => { run.current++ }
+    const s = mode === 'reuse' ? stored() : null
     if (s) setState({ phase: 'live', ...s })
     else { clearNmea(); ask() }
     return () => { run.current++ }
-  }, [ask, reuse])
+  }, [ask, mode])
   return { state, ask }
 }
 

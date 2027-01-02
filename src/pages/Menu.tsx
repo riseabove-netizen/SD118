@@ -166,6 +166,15 @@ export function MenuPage() {
         )}
         {role === 'admin' && (
           <MenuItem
+            icon="📡"
+            id="admin-nmea"
+            label="Boat Data"
+            href="/admin/nmea"
+            description="Live NMEA readings &amp; the computer on board"
+          />
+        )}
+        {role === 'admin' && (
+          <MenuItem
             icon="🏦"
             id="admin-plaid-link"
             label="Plaid Link"
