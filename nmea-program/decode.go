@@ -221,6 +221,12 @@ func (s *Store) decode(pgn uint32, src byte, raw []byte, now time.Time) {
 			s.put("pos", src, Obs{V: lat, V2: lon, At: now})
 		}
 	}
+	temp := func(source, inst byte, v float64) {
+		one(fmt.Sprintf("temp/%d/%d", source, inst), v)
+		if k := outside(source); k != "" {
+			one(k, v)
+		}
+	}
 	switch pgn {
 	case 126992:
 		gpsTime(d.u16(2, 1), d.u32(4, 1e-4))
@@ -278,11 +284,35 @@ func (s *Store) decode(pgn uint32, src byte, raw []byte, now time.Time) {
 				s.put(fmt.Sprintf("wind/%d", r), src, Obs{V: d.u16(1, 0.01) * knot, V2: a, At: now})
 			}
 		}
+	case 130310:
+		one("water", d.u16(1, 0.01)+kelvin)
+		one("air", d.u16(3, 0.01)+kelvin)
+		one("baro", d.u16(5, 1)) // hPa
+	case 130311:
+		if k := outside(d[1] & 63); k != "" {
+			one(k, d.u16(2, 0.01)+kelvin)
+		}
+		one("baro", d.u16(6, 1))
 	case 130312:
-		one(fmt.Sprintf("temp/%d/%d", safe(d, 2), d[1]), d.u16(3, 0.01)+kelvin)
+		temp(safe(d, 2), d[1], d.u16(3, 0.01)+kelvin)
+	case 130314:
+		if safe(d, 2) == 0 { // atmospheric, not water or oil pressure
+			one("baro", d.i32(3, 0.001))
+		}
 	case 130316:
-		one(fmt.Sprintf("temp/%d/%d", safe(d, 2), d[1]), d.u24(3, 0.001)+kelvin)
+		temp(safe(d, 2), d[1], d.u24(3, 0.001)+kelvin)
 	}
+}
+
+// outside names the two temperature sources that describe the weather.
+func outside(source byte) string {
+	switch source {
+	case 0:
+		return "water"
+	case 1:
+		return "air"
+	}
+	return ""
 }
 
 func safe(d rd, i int) byte {
@@ -296,7 +326,7 @@ func maxAge(key string) time.Duration {
 	switch {
 	case strings.HasPrefix(key, "tank/"), key == "var", key == "time":
 		return 60 * time.Second
-	case strings.HasPrefix(key, "temp/"):
+	case strings.HasPrefix(key, "temp/"), key == "water", key == "air", key == "baro":
 		return 30 * time.Second
 	}
 	return 12 * time.Second

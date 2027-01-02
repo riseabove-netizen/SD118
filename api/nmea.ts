@@ -31,10 +31,15 @@ const ENGINE: [string, number, number, number][] = [
   ['battery_voltage', 1, 0, 60], ['exhaust_temp_l', 0, -40, 1000], ['exhaust_temp_r', 0, -40, 1000],
   ['inlet_manifold_temp', 0, -40, 300],
 ]
+const WEATHER: [string, number, number, number][] = [['water_temp', 1, -5, 45], ['air_temp', 1, -40, 60], ['pressure', 0, 850, 1100]]
 const GEN = ['none', 'port', 'starboard', 'both']
 const POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
 
 const turn = (a: number) => ((a % 360) + 360) % 360
+function offBow(a: number): string {
+  const r = Math.round(a > 180 ? 360 - a : a)
+  return `${r}°${r === 0 || r === 180 ? '' : a > 180 ? ' port' : ' stbd'}`
+}
 const round = (v: number, d: number) => Number(v.toFixed(d))
 function dm(v: number, hemi: string, width: number): string {
   const t = Math.round(Math.abs(v) * 60000)
@@ -75,6 +80,14 @@ function clean(raw: Raw) {
   const ws = get('wind_speed', 0, 200), wd = get('wind_dir', 0, 360)
   out.windSpeed = ws != null && wd != null ? Math.round(ws) : null
   out.windDir = ws != null && wd != null ? Math.round(wd) % 360 : null
+  // Apparent wind: what the masthead feels, with the angle off the bow.
+  const as = get('wind_app_speed', 0, 200), aa = get('wind_app_angle', 0, 360)
+  out.appWindSpeed = as != null && aa != null ? round(as, 1) : null
+  out.appWindAngle = as != null && aa != null ? offBow(aa) : null
+  for (const [k, d, lo, hi] of WEATHER) {
+    const x = get(k, lo, hi)
+    out[k] = x != null ? round(x, d) : null
+  }
   for (const k of ['fuel_daily', 'fuel_aft', 'fuel_fwd']) {
     const x = get(k, 0, 100000)
     out[k] = x != null ? Math.round(x) : null
@@ -99,7 +112,8 @@ type Clean = NonNullable<ReturnType<typeof clean>>
 function forForm({ at, out }: Clean): Reading {
   const fields: Record<string, string> = {}
   for (const [k, v] of Object.entries(out)) {
-    if (v == null || ['heading', 'depth', 'windSpeed', 'windDir', 'gen_port_hours', 'gen_stbd_hours'].includes(k)) continue
+    if (v == null || ['heading', 'depth', 'windSpeed', 'windDir', 'appWindSpeed', 'appWindAngle',
+      'water_temp', 'air_temp', 'pressure', 'gen_port_hours', 'gen_stbd_hours'].includes(k)) continue
     fields[k] = String(v)
   }
   if (typeof out.windSpeed === 'number' && typeof out.windDir === 'number') {
@@ -109,6 +123,7 @@ function forForm({ at, out }: Clean): Reading {
 }
 
 const COLUMNS = ['latitude', 'longitude', 'cog', 'sog', 'heading', 'depth', 'windSpeed', 'windDir',
+  'appWindSpeed', 'appWindAngle', 'water_temp', 'air_temp', 'pressure',
   'fuel_daily', 'fuel_aft', 'fuel_fwd', 'gen_running', 'gen_port_hours', 'gen_stbd_hours',
   ...ENGINE.flatMap(([k]) => [`port_${k}`, `stbd_${k}`])]
 const serial = (ms: number) => Math.round((ms - EPOCH) / 1000) / 86400

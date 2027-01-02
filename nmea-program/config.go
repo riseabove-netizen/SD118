@@ -9,6 +9,7 @@ import (
 )
 
 const defaultApp = "https://sd118-runlog.vercel.app"
+const defaultHost = "192.168.33.2" // the YDWG-02 on the yacht's network
 
 type Config struct {
 	Host      string             `json:"host"`
@@ -40,13 +41,16 @@ func dataDir() string {
 }
 
 func LoadSettings(dir string) *Settings {
-	s := &Settings{dir: dir, c: Config{Port: 1457, Proto: "tcp", App: defaultApp, AutoStart: true, KeepAwake: true,
+	s := &Settings{dir: dir, c: Config{Host: defaultHost, Port: 1457, Proto: "tcp", App: defaultApp, AutoStart: true, KeepAwake: true,
 		Map: map[string]string{"port_engine": "0", "stbd_engine": "1"}, Cap: map[string]float64{}}}
 	b, err := os.ReadFile(filepath.Join(dir, "settings.json"))
 	if err == nil {
 		if err = json.Unmarshal(b, &s.c); err != nil {
 			log.Println("settings file could not be read:", err)
 		}
+	}
+	if s.c.Host == "" && s.c.Proto == "tcp" {
+		s.c.Host = defaultHost
 	}
 	return s
 }

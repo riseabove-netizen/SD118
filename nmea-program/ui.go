@@ -128,14 +128,14 @@ func serve(l net.Listener, st *Store, set *Settings, gw *Gateway, cl *Cloud) {
 		gs, gu := gw.state, gw.up
 		gw.mu.Unlock()
 		cl.mu.Lock()
-		cs, cu, waiting, sent, ping := cl.state, cl.up, len(cl.queue), cl.lastSent, cl.lastPing
+		cs, cu, waiting, sent, ping, paused := cl.state, cl.up, len(cl.queue), cl.lastSent, cl.lastPing, cl.paused
 		cl.mu.Unlock()
 		p := ""
 		if !ping.IsZero() {
 			p = ping.UTC().Format(time.RFC3339)
 		}
 		reply(w, map[string]any{"version": version, "gateway": gs, "gatewayUp": gu, "frameAge": age, "frames": frames, "wrongProtocol": wrong,
-			"app": cs, "appUp": cu, "waiting": waiting, "lastSent": sent, "lastPing": p, "signedIn": signed,
+			"app": cs, "appUp": cu, "waiting": waiting, "lastSent": sent, "paused": paused, "lastPing": p, "signedIn": signed,
 			"reading": rd, "from": from, "options": st.options(now), "config": c, "pgns": pg})
 	})
 	mux.HandleFunc("POST /settings", func(w http.ResponseWriter, r *http.Request) {
@@ -182,7 +182,15 @@ func serve(l net.Listener, st *Store, set *Settings, gw *Gateway, cl *Cloud) {
 			reply(w, map[string]string{"error": "Nothing is coming from the NMEA network, so there is nothing to save"})
 			return
 		}
-		go cl.flush()
+		cl.flush()
+		cl.mu.Lock()
+		paused := cl.paused
+		cl.mu.Unlock()
+		if paused {
+			w.WriteHeader(409)
+			reply(w, map[string]string{"error": "The log is paused in the app, so nothing was saved"})
+			return
+		}
 		reply(w, map[string]bool{"ok": true})
 	})
 	// Only this page on this computer may use the program.

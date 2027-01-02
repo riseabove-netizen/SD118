@@ -68,6 +68,14 @@ func (s *Store) Read(c Config, now time.Time) Reading {
 		}
 	}
 	hdgT := nan
+	// A satellite compass sends true heading. Prefer it to a magnetic sensor,
+	// which still carries its own deviation after variation is applied.
+	for _, x := range s.fresh("hdg", now) {
+		if s.obs["hdg"][x].Ref == 0 {
+			s.sticky["hdg"] = x
+			break
+		}
+	}
 	if o, src, ok := s.nav("hdg", now); ok {
 		if o.Ref == 0 {
 			hdgT = o.V
@@ -78,6 +86,15 @@ func (s *Store) Read(c Config, now time.Time) Reading {
 	}
 	if o, src, ok := s.nav("depth", now); ok {
 		set("depth", o.V, src)
+	}
+	for key, name := range map[string]string{"water": "water_temp", "air": "air_temp", "baro": "pressure"} {
+		if o, src, ok := s.nav(key, now); ok {
+			set(name, o.V, src)
+		}
+	}
+	if o, src, ok := s.nav("wind/2", now); ok && !math.IsNaN(o.V) { // as the bow feels it
+		set("wind_app_speed", o.V, src)
+		set("wind_app_angle", norm(o.V2), src)
 	}
 	s.wind(set, now, hdgT, cogT, sog.V, haveSog, variation.V, haveVar)
 

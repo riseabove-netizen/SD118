@@ -36,6 +36,8 @@ type Cloud struct {
 	up       bool
 	queue    []Reading
 	lastSent string
+	paused   bool // the log is switched off in the app, which discards records
+	sending  sync.Mutex
 	lastPing time.Time
 }
 
@@ -211,6 +213,8 @@ func (c *Cloud) save() {
 }
 
 func (c *Cloud) flush() {
+	c.sending.Lock()
+	defer c.sending.Unlock()
 	c.mu.Lock()
 	n := min(len(c.queue), 50)
 	batch := append([]Reading{}, c.queue[:n]...)
@@ -218,7 +222,10 @@ func (c *Cloud) flush() {
 	if n == 0 || c.set.Get().Token == "" {
 		return
 	}
-	var r struct{ Saved int }
+	var r struct {
+		Saved  int
+		Paused bool
+	}
 	err := c.post("/api/nmea?op=record", map[string]any{"records": batch}, &r)
 	if rj, bad := err.(rejected); bad { // keep a copy, but do not block newer records
 		b, _ := json.Marshal(batch)
@@ -239,9 +246,16 @@ func (c *Cloud) flush() {
 		}
 	}
 	if err == nil {
-		c.lastSent = sent
+		c.paused = r.Paused
+		if !r.Paused {
+			c.lastSent = sent
+		}
 	}
 	c.save()
 	c.mu.Unlock()
+	if r.Paused {
+		log.Println("the log is paused in the app: record not saved")
+		return
+	}
 	log.Printf("sent %d record(s)", n)
 }
