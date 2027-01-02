@@ -117,18 +117,31 @@ function toRow({ at, tz, out }: Clean) {
 async function save(records: Clean[]) {
   const sheets = google.sheets({ version: 'v4', auth: sheetsAuth(true) })
   // A record is sent again if the connection dropped before the answer came back.
-  const r = await sheets.spreadsheets.values.get({
-    spreadsheetId: SHEET_ID, range: `'${TAB}'!C5:C`, valueRenderOption: 'UNFORMATTED_VALUE',
+  const r = await sheets.spreadsheets.get({
+    spreadsheetId: SHEET_ID, ranges: [`'${TAB}'!C5:C`],
+    fields: 'sheets(properties(sheetId),data(rowData(values(effectiveValue))))',
   })
+  const tab = r.data.sheets?.[0]
+  const sheetId = tab?.properties?.sheetId
+  if (sheetId == null) throw new Error(`Tab "${TAB}" not found`)
   const second = (s: number) => Math.round(s * 86400)
-  const have = new Set((r.data.values || []).map(x => second(Number(x[0]))))
+  const have = new Set((tab?.data?.[0]?.rowData || []).map(x => second(x.values?.[0]?.effectiveValue?.numberValue ?? 0)))
   const rows = records.map(toRow).filter(x => {
     const k = second(x[2] as number)
     return !have.has(k) && !!have.add(k)
   })
   if (rows.length) {
-    await sheets.spreadsheets.values.append({
-      spreadsheetId: SHEET_ID, range: `'${TAB}'!A4`, valueInputOption: 'RAW', requestBody: { values: rows },
+    // Not values.append: the two-row merged header makes it write over row 4.
+    const line = { style: 'SOLID', colorStyle: { rgbColor: { red: 0.85, green: 0.85, blue: 0.85 } } }
+    await sheets.spreadsheets.batchUpdate({
+      spreadsheetId: SHEET_ID,
+      requestBody: { requests: [
+        { appendCells: { sheetId, fields: 'userEnteredValue', rows: rows.map(x => ({
+          values: x.map(v => v === '' ? {} : { userEnteredValue: typeof v === 'number' ? { numberValue: v } : { stringValue: String(v) } }),
+        })) } },
+        { updateBorders: { range: { sheetId, startRowIndex: 4, startColumnIndex: 0, endColumnIndex: COLUMNS.length + 3 },
+          innerHorizontal: line, innerVertical: line, bottom: line, left: line, right: line } },
+      ] },
     })
   }
   return rows.length

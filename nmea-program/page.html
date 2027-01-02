@@ -15,7 +15,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 button{background:#c4262c;color:#fff;border:0;border-radius:7px;padding:10px 18px;font:600 15px inherit;font-family:inherit;cursor:pointer}button.alt{background:transparent;border:1px solid var(--line)}
 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px}.check{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:15px}.check input{accent-color:var(--red);width:17px;height:17px}
 .alert{border-color:var(--warn);color:var(--warn)}.alert p{margin:4px 0}h3{font-size:14px;margin:18px 0 8px}summary{cursor:pointer;font-weight:600}[hidden]{display:none!important}
-#msg{min-height:22px}
+#msg,#smsg{min-height:22px}
 </style></head><body><main>
 <header><h1>Rise Above NMEA</h1><small id="ver"></small></header>
 <section class="card status" aria-live="polite">
@@ -25,7 +25,7 @@ button{background:#c4262c;color:#fff;border:0;border-radius:7px;padding:10px 18p
 </section>
 <section class="card alert" id="alert" hidden></section>
 <form class="card" id="sign" hidden><h2>Sign in to the app</h2><p class="mu">Use the crew code once. Only a sign-in key is kept on this computer.</p>
-<div class="row"><input id="code" type="password" aria-label="Crew code" autocomplete="off" style="max-width:220px;margin:0"><button>Sign in</button></div></form>
+<div class="row"><input id="code" type="password" aria-label="Crew code" autocomplete="off" style="max-width:220px;margin:0"><button>Sign in</button><span id="smsg" role="status"></span></div></form>
 <div class="two"><section class="card"><h2>Engines, live</h2><table><thead><tr><th>Reading</th><th>Port</th><th>Starboard</th></tr></thead><tbody id="eng"></tbody></table></section>
 <section class="card"><h2>Boat, live</h2><table><tbody id="nav"></tbody></table></section></div>
 <form class="card" id="set"><h2>Settings</h2>
@@ -59,7 +59,7 @@ async function tick(){let s;try{s=await(await fetch('/status')).json()}catch{txt
  const g=s.reading,run={0:'None',1:'Port',2:'Starboard',3:'Both'}[v.gen_running];rows($('nav'),[['GPS time (UTC)',g.gpsTime?g.at.slice(0,16).replace('T',' '):''],['Latitude',dm(v.lat,'NS',2)],['Longitude',dm(v.lon,'EW',3)],['Course over ground',v.cog_true!=null?n('cog_true',0)+'° true':v.cog_mag!=null?n('cog_mag',0)+'° magnetic':''],['Speed over ground, kt',n('sog',1)],['Heading, true',n('heading_true',0)],['Depth, m',n('depth',1)],['True wind',v.wind_speed!=null?n('wind_speed',0)+' kt from '+n('wind_dir',0)+'°':''],['Daily tank, L',n('fuel_daily',0)],['Aft main tank, L',n('fuel_aft',0)],['FWD main tank, L',n('fuel_fwd',0)],['Generator running',run||''],['Port generator hours',n('gen_port_hours',1)],['Starboard generator hours',n('gen_stbd_hours',1)]]);
  maps(s);if(!loaded){loaded=true;$('host').value=cfg.host;$('port').value=cfg.port;$('proto').value=cfg.proto;$('auto').checked=cfg.autoStart;$('awake').checked=cfg.keepAwake}
  txt('pgns',Object.entries(s.pgns).sort((a,b)=>a[0]-b[0]).map(([k,c])=>k+' ('+c+')').join(', ')||'None yet')}
-async function send(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json();txt('msg',r.ok?'Saved':j.error);if(r.ok)setTimeout(()=>txt('msg',''),4000);tick();return r.ok}
+async function send(u,b,m='msg'){txt(m,'Working…');const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json();txt(m,r.ok?'Saved':j.error);if(r.ok)setTimeout(()=>txt(m,''),4000);tick();return r.ok}
 $('set').onsubmit=e=>{e.preventDefault();const map={},cap={};M.forEach(m=>{map[m[0]]=$('m_'+m[0]).value;if(m[2]==='tank'&&+$('c_'+m[0]).value>0)cap[m[0]]=+$('c_'+m[0]).value});send('/settings',{host:$('host').value,port:+$('port').value,proto:$('proto').value,map,cap,autoStart:$('auto').checked,keepAwake:$('awake').checked})};
-$('sign').onsubmit=async e=>{e.preventDefault();if(await send('/signin',{code:$('code').value}))$('code').value=''};$('now').onclick=()=>send('/record',{});
+$('sign').onsubmit=async e=>{e.preventDefault();if(await send('/signin',{code:$('code').value},'smsg'))$('code').value=''};$('now').onclick=()=>send('/record',{});
 tick();setInterval(tick,1500)</script></body></html>
